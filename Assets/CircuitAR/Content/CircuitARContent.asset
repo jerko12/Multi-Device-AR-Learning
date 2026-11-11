@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f96f9cb15d78c449a80a1ee2d07218, type: 3}
+  m_Name: CircuitARContent
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.Grid.CircuitARContent
+  tiles:
+  - {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+  - {fileID: 11400000, guid: 7065139b5ea060e4180bb6760881b532, type: 2}
+  - {fileID: 11400000, guid: 9bba81222528b0843b7e8b1f54b49679, type: 2}
+  - {fileID: 11400000, guid: 2b684f62555436b4d97801bd465f5a0e, type: 2}
+  - {fileID: 11400000, guid: 000aa12b105f59e44a815ca96507e6e4, type: 2}
+  - {fileID: 11400000, guid: 72ff4ea615b4cc544b649016b0b2ff5d, type: 2}
+  - {fileID: 11400000, guid: dddcef8eaff15724fae4cf9707f9d28e, type: 2}
+  - {fileID: 11400000, guid: e8f19415c518b3e44ac7d8d619b83014, type: 2}
+  - {fileID: 11400000, guid: 542e65c1f9fc1a84ea3077b6953ae57b, type: 2}
+  - {fileID: 11400000, guid: 750006c7711064249a99210a355695e1, type: 2}
+  - {fileID: 11400000, guid: 1e57955b01019054db74b0cc9e5dba1b, type: 2}
+  tools:
+  - {fileID: 11400000, guid: 2990edbe7afc00b4cad34e6deca0fc48, type: 2}
+  - {fileID: 11400000, guid: 433e19926ba6b0f41b413eca50b59cca, type: 2}
+  - {fileID: 11400000, guid: e75f76cee375d9f4b8c489644ed62df9, type: 2}
+  - {fileID: 11400000, guid: 2d3bf384152c7534fb0838a5e97d3ea9, type: 2}
+  toolSetup: {fileID: 11400000, guid: 1816a53fd11b1df4e996dd328777bdc4, type: 2}
+  levels:
+  - {fileID: 11400000, guid: bedae77ab459ba74cbbe74b802bc925b, type: 2}
+  - {fileID: 11400000, guid: 8f39a82e321791241b0d038f96a65a74, type: 2}
+  - {fileID: 11400000, guid: a054f0cd66515e0488cdf693a25e1806, type: 2}
+  - {fileID: 11400000, guid: 8a2d41c0314d7a64dabd50cd59ef071d, type: 2}
+  - {fileID: 11400000, guid: 51d293bdab1ca8a4386b1f603cfaa9e3, type: 2}
+  - {fileID: 11400000, guid: 9869942a25049c043857e49beb56e0af, type: 2}
+  inputTile: {fileID: 11400000, guid: 750006c7711064249a99210a355695e1, type: 2}
+  outputTile: {fileID: 11400000, guid: 1e57955b01019054db74b0cc9e5dba1b, type: 2}
+  maxLevel: 4
+  voltsPerLevel: 1.5
+  ticksPerSecond: 5
+  cellSize: 0.05
+  levelColors:
+  - {r: 0.2, g: 0.21, b: 0.24, a: 1}
+  - {r: 1, g: 0.86, b: 0.35, a: 1}
+  - {r: 1, g: 0.6, b: 0.15, a: 1}
+  - {r: 0.95, g: 0.3, b: 0.2, a: 1}
+  - {r: 0.85, g: 0.25, b: 0.7, a: 1}
+  - {r: 0.6, g: 0.3, b: 0.95, a: 1}
+  - {r: 1, g: 1, b: 1, a: 1}
+  defaultRules:
+    ownerOnlyEditing: 1
+    inventoryLimits: 1
+    requirePredictions: 1
+    onlyTimeToolControlsTime: 1
+    showLiveCorrectness: 1

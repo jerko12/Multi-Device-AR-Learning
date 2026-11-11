@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2bc5c84448f1914994fe8c4fd55915a, type: 3}
+  m_Name: Wire
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.Grid.Tiles.WireTile
+  displayName: Wire
+  shortLabel: 
+  description: Carries power to every connected neighbour, one cell per tick. Draw by dragging.
+  icon: {fileID: 0}
+  visualPrefab: {fileID: 0}
+  bodyColor: {r: 0.78, g: 0.79, b: 0.82, a: 1}

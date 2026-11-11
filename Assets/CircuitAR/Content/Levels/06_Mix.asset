@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa188df80d96b7248b9a42e0d94e4144, type: 3}
+  m_Name: 06_Mix
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.Grid.LevelDefinition
+  title: 6. Mix
+  goal: O1 (3 V) is on when A or B is on. O2 (only 1.5 V!) is the opposite of B.
+  size: {x: 8, y: 6}
+  blocked: []
+  inputs:
+  - label: A
+    cell: {x: 0, y: 4}
+    level: 1
+    alwaysOn: 0
+    onTicks: 16
+    offTicks: 16
+    phase: 0
+  - label: B
+    cell: {x: 0, y: 1}
+    level: 1
+    alwaysOn: 0
+    onTicks: 32
+    offTicks: 32
+    phase: 0
+  outputs:
+  - label: O1
+    cell: {x: 7, y: 4}
+    requiredLevel: 2
+    rule:
+      rid: 1077190683231256905
+  - label: O2
+    cell: {x: 7, y: 1}
+    requiredLevel: 1
+    rule:
+      rid: 1077190683231256906
+  inventory:
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    count: 20
+  - tile: {fileID: 11400000, guid: 9bba81222528b0843b7e8b1f54b49679, type: 2}
+    count: 2
+  - tile: {fileID: 11400000, guid: 2b684f62555436b4d97801bd465f5a0e, type: 2}
+    count: 1
+  - tile: {fileID: 11400000, guid: 000aa12b105f59e44a815ca96507e6e4, type: 2}
+    count: 1
+  - tile: {fileID: 11400000, guid: 72ff4ea615b4cc544b649016b0b2ff5d, type: 2}
+    count: 1
+  - tile: {fileID: 11400000, guid: dddcef8eaff15724fae4cf9707f9d28e, type: 2}
+    count: 1
+  prefilled: []
+  referenceSolution:
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 1, y: 4}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 2, y: 4}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 3, y: 4}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 4, y: 4}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: dddcef8eaff15724fae4cf9707f9d28e, type: 2}
+    cell: {x: 4, y: 3}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 9bba81222528b0843b7e8b1f54b49679, type: 2}
+    cell: {x: 5, y: 3}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 6, y: 3}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 6, y: 4}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 1, y: 1}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 2, y: 1}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 3, y: 1}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 3, y: 2}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 4, y: 2}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 2, y: 0}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 000aa12b105f59e44a815ca96507e6e4, type: 2}
+    cell: {x: 3, y: 0}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 4, y: 0}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 5, y: 0}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 6, y: 0}
+    rotation: 0
+    config: 0
+  - tile: {fileID: 11400000, guid: 70ad8195a4d720747977805278fe0270, type: 2}
+    cell: {x: 6, y: 1}
+    rotation: 0
+    config: 0
+  settleTicks: 12
+  requiredCycles: 2
+  cycleTicksOverride: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 1077190683231256905
+      type: {class: OrRule, ns: CircuitAR.Grid, asm: CircuitAR.Runtime}
+      data:
+        inputA: 0
+        inputB: 1
+    - rid: 1077190683231256906
+      type: {class: InvertRule, ns: CircuitAR.Grid, asm: CircuitAR.Runtime}
+      data:
+        input: 1

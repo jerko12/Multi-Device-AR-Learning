@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5dbaf8ada63bdb428c365f6bc5191f4, type: 3}
+  m_Name: Power
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.Grid.ToolDefinition
+  displayName: Power
+  description: 'Decides how strong: batteries add voltage, resistors remove it.'
+  icon: {fileID: 0}
+  tiles:
+  - {fileID: 11400000, guid: 9bba81222528b0843b7e8b1f54b49679, type: 2}
+  - {fileID: 11400000, guid: 2b684f62555436b4d97801bd465f5a0e, type: 2}
+  abilities: 0

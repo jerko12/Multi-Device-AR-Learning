@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5dbaf8ada63bdb428c365f6bc5191f4, type: 3}
+  m_Name: Logic
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.Grid.ToolDefinition
+  displayName: Logic
+  description: 'Decides when: NOT, AND, OR, Toggle and Delay.'
+  icon: {fileID: 0}
+  tiles:
+  - {fileID: 11400000, guid: 000aa12b105f59e44a815ca96507e6e4, type: 2}
+  - {fileID: 11400000, guid: 72ff4ea615b4cc544b649016b0b2ff5d, type: 2}
+  - {fileID: 11400000, guid: dddcef8eaff15724fae4cf9707f9d28e, type: 2}
+  - {fileID: 11400000, guid: e8f19415c518b3e44ac7d8d619b83014, type: 2}
+  - {fileID: 11400000, guid: 542e65c1f9fc1a84ea3077b6953ae57b, type: 2}
+  abilities: 0
