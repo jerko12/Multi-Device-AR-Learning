@@ -1,0 +1,532 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f981f8955483a84f8a9fb2c4532b8c8, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: CircuitAR.Runtime::CircuitAR.GameConfig
+  tutorialFirst: 1
+  hintsEnabled: 1
+  hintAfterSeconds: 180
+  anyoneCanRemove: 0
+  dealSeconds: 3.5
+  testSeconds: 1.4
+  solvedSeconds: 4.5
+  resistorValues:
+  - 100
+  - 220
+  - 470
+  - 1000
+  batteryValues:
+  - 1.5
+  - 3
+  loadOhms: 1000000
+  lampGlowStart: 0.3
+  snapRadius: 0.03
+  pointerFadeSeconds: 0.5
+  flowOnAtStart: 1
+  pingSeconds: 1.5
+  handoverSeconds: 10
+  haptics:
+    select:
+      amplitude: 0.15
+      duration: 0.015
+      pulses: 1
+      gap: 0.07
+      rise: 0
+    grab:
+      amplitude: 0.45
+      duration: 0.04
+      pulses: 1
+      gap: 0.07
+      rise: 0
+    place:
+      amplitude: 0.75
+      duration: 0.06
+      pulses: 1
+      gap: 0.07
+      rise: 0
+    remove:
+      amplitude: 0.3
+      duration: 0.1
+      pulses: 1
+      gap: 0.07
+      rise: 0
+    press:
+      amplitude: 0.35
+      duration: 0.025
+      pulses: 1
+      gap: 0.07
+      rise: 0
+    warning:
+      amplitude: 0.6
+      duration: 0.04
+      pulses: 2
+      gap: 0.07
+      rise: 0
+    success:
+      amplitude: 0.35
+      duration: 0.05
+      pulses: 3
+      gap: 0.1
+      rise: 0.25
+    notify:
+      amplitude: 0.35
+      duration: 0.12
+      pulses: 1
+      gap: 0.07
+      rise: 0
+  showInputDebug: 1
+  playerColors:
+  - {r: 0.25, g: 0.52, b: 0.96, a: 1}
+  - {r: 0.98, g: 0.5, b: 0.42, a: 1}
+  - {r: 0.3, g: 0.72, b: 0.47, a: 1}
+  - {r: 0.62, g: 0.45, b: 0.9, a: 1}
+  playerColorNames:
+  - Blue
+  - Coral
+  - Green
+  - Violet
+  trayIntroText: Your tools sit on the shelf at the front of your board. First, a short demo of each tool.
+  readingSecondsBase: 2.5
+  readingSecondsPerChar: 0.05
+  nextText: Got it? Everyone press NEXT (or give a thumbs-up) for the next tool.
+  tools:
+  - name: Wire
+    plural: Wires
+    whatItDoes: Joins two dots. Both ends get the same voltage.
+    idea: A wire keeps both ends at the same voltage.
+    howTo: Poke a dot, slide to another dot, lift.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Wire: connects two points.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: One wire for the + path...
+      wait: 1.1
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: ...and one for the way back. Now the loop is closed.
+      wait: 3
+    - op: 4
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'See the moving dots? That is the current: out of the battery''s +, through the lamp, and back to -.'
+      wait: 3.5
+    - op: 4
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'A wire keeps both ends at the same voltage: 3 V in, 3 V out.'
+      wait: 3
+    - op: 3
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 'To remove a wire, pinch it and drop it off the board. The loop is open: no more dots.'
+      wait: 3
+  - name: Resistor
+    plural: Resistors
+    whatItDoes: Takes away voltage. A bigger value takes more.
+    idea: Voltage drops across resistance (Ohm's law).
+    howTo: "Poke it for the next value: 100 \u03A9, 220 \u03A9, 470 \u03A9, 1 k\u03A9."
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Resistor: voltage drops across it.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: D3
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 1
+      a: C1
+      b: D1
+      value: 1000
+      flag: 0
+      caption: One resistor in the + path...
+      wait: 1.1
+    - op: 1
+      type: 1
+      a: D1
+      b: D2
+      value: 1000
+      flag: 0
+      caption: 
+      wait: 0.7
+    - op: 1
+      type: 0
+      a: D2
+      b: D3
+      value: 0
+      flag: 0
+      caption: ...and one down to the way back. They share the 3 V.
+      wait: 3
+    - op: 2
+      type: 1
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: Poke a resistor to change its value. The output changes with it.
+      wait: 2.5
+    - op: 2
+      type: 1
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 2
+  - name: Battery cell
+    plural: Battery cells
+    whatItDoes: Adds 1.5 V or 3 V. Turned round, it takes it away.
+    idea: Voltages in series add up. A flipped cell subtracts.
+    howTo: Poke the round flip icon to turn the cell round.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Battery cell: adds its voltage.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 2
+      a: C1
+      b: D1
+      value: 1.5
+      flag: 0
+      caption: '3 V in, plus a 1.5 V cell: 4.5 V out.'
+      wait: 3
+    - op: 2
+      type: 2
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Poke the flip icon to turn it round. Now it works against the input: 1.5 V out.'
+      wait: 3
+    - op: 2
+      type: 2
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 1.5
+  - name: Switch
+    plural: Switches
+    whatItDoes: Closed lets the current through. Open stops it.
+    idea: No closed loop means no current.
+    howTo: Poke it to open or close it.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Switch: opens or closes the loop.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.5
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 3
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Open: no closed loop, nothing at the output.'
+      wait: 3
+    - op: 2
+      type: 3
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Poke it to close it: the loop is closed.'
+      wait: 3
+  - name: Voltmeter
+    plural: Voltmeter
+    whatItDoes: Shows the voltage between its two probes. Everyone sees it.
+    idea: Voltage is a difference between two points.
+    howTo: Pinch a probe and move it to another dot.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Voltmeter: measures between its two probes.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D3
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D2
+      b: D3
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 1
+      a: C1
+      b: D1
+      value: 1000
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 1
+      a: D1
+      b: D2
+      value: 470
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 4
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Across the first resistor: this is the voltage it takes.'
+      wait: 3.5
+    - op: 3
+      type: 4
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 4
+      a: D1
+      b: D2
+      value: 0
+      flag: 0
+      caption: 'Across the second one: the rest. Everyone can read it.'
+      wait: 3.5
+  tutorialEndText: Press Flow at the bottom of the board to see the electricity move. When you all agree, give a thumbs-up (or press TEST) to start.
+  practiceAfterDemo: 1
+  practiceInputVoltage: 3
+  practiceHandRepeatSeconds: 12
+  practiceReadyText: That was the demo. Give a thumbs-up (or press READY) to try your own tools on your own board.
+  practiceGoalText: 'Practice: try your own tools. Only you see your board. Puzzle 1 starts when everyone is done.'
+  practiceWireText: 'Close the loop: poke the dot at one end of the ghost wire, slide to the other end and lift.'
+  practicePlaceText: Pinch the {tool} on your shelf, carry it over the ghost and let go.
+  practiceFlipText: Now poke the round flip icon in front of the cell. It turns round and the lamp changes.
+  practiceResistorText: Now poke the resistor to change its value. Each poke picks the next value.
+  practiceSwitchText: The switch is open, so the lamp is off. Poke the switch to close it.
+  practiceMeterText: Pinch the voltmeter on your shelf and let go over the ghost. It measures across the lamp.
+  practiceDoneText: Well done! Forgot a gesture later? The TOOL GUIDE on the left shows it again. Puzzle 1 starts when everyone is done.
+  guidePointerText: 'TOOL GUIDE: forgot how a tool works? Poke it here.'
+  puzzles:
+  - name: Power up
+    inputVoltage: 1.5
+    targetVoltage: 4.5
+    tolerance: 0.2
+    requireClosedSwitch: 0
+    toolsNeeded: 020004y
+    extraTools: 03y
+    goalText: "Get {target} V at the output (\xB1{tol} V)"
+    milestones:
+    - kind: 0
+      text: The loop is closed.
+    - kind: 1
+      text: Output is {out} V, {togo} V to go.
+    - kind: 2
+      text: The output is in range. Agree and test!
+    hints:
+    - tool: 0
+      text: 'Your wires can close the loop: output - needs a way back to input -.'
+    - tool: 2
+      text: Your battery cells can add voltage. Which way round do they go?
+  - name: Drop it
+    inputVoltage: 9
+    targetVoltage: 6
+    tolerance: 0.2
+    requireClosedSwitch: 0
+    toolsNeeded: 010004y
+    extraTools: 03y
+    goalText: "Get {target} V at the output (\xB1{tol} V)"
+    milestones:
+    - kind: 0
+      text: The loop is closed.
+    - kind: 1
+      text: Output is {out} V, {togo} V to go.
+    - kind: 2
+      text: The output is in range. Agree and test!
+    hints:
+    - tool: 1
+      text: 'Your resistors could lower the voltage. One alone is not enough: the current needs a second way back.'
+  - name: Mixed
+    inputVoltage: 3
+    targetVoltage: 4
+    tolerance: 0.2
+    requireClosedSwitch: 1
+    toolsNeeded: 0001020304y
+    extraTools: 
+    goalText: "Get {target} V at the output (\xB1{tol} V). The loop must run through a closed switch."
+    milestones:
+    - kind: 0
+      text: The loop is closed.
+    - kind: 3
+      text: The switch is in the loop and closed.
+    - kind: 2
+      text: The output is in range. Agree and test!
+    hints:
+    - tool: 2
+      text: 3 V is less than the target. Your battery cells can lift it first.
+    - tool: 1
+      text: Too high now? Your resistors can bring it down, like in the last puzzle.
+    - tool: 3
+      text: Your switch has to be in the loop, and closed.
+  finishedText: All three solved. Well done! You can take off the headset.

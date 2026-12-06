@@ -32,12 +32,18 @@ namespace CircuitAR.Networking
         public bool IsRunning => m_Running;
         public bool IsAdvertising => m_Running && m_IsServer;
 
+        /// <summary>Laptop: how many discovery requests arrived, and from where. Stays 0 if a firewall blocks this app.</summary>
+        public int RequestsReceived => m_Requests;
+        public string LastRequestFrom { get; private set; } = "";
+
         UdpClient m_Udp;
         Thread m_Thread;
         volatile bool m_Running;
         bool m_IsServer;
         ushort m_GamePort;
         float m_NextBroadcast;
+        volatile int m_Requests;
+        volatile string m_LastFrom = "";
         readonly ConcurrentQueue<(string ip, ushort port)> m_Found = new();
 
         public void StartAdvertising(ushort gamePort)
@@ -107,6 +113,8 @@ namespace CircuitAR.Networking
 
                     if (isServer && msg == RequestMessage)
                     {
+                        m_Requests++;
+                        m_LastFrom = remote.Address.ToString();
                         var reply = Encoding.UTF8.GetBytes($"{ResponsePrefix}|{m_GamePort}");
                         udp.Send(reply, reply.Length, remote);
                     }
@@ -132,6 +140,7 @@ namespace CircuitAR.Networking
                 SendDiscoveryRequest();
             }
 
+            if (m_IsServer) LastRequestFrom = m_LastFrom;
             while (m_Found.TryDequeue(out var host))
                 HostFound?.Invoke(host.ip, host.port);
         }
@@ -140,6 +149,14 @@ namespace CircuitAR.Networking
         {
             var bytes = Encoding.UTF8.GetBytes(RequestMessage);
             TrySend(bytes, IPAddress.Broadcast);
+            // Also the broadcast address of this device's own Wi-Fi subnet (assumes /24, as home routers and hotspots use).
+            var own = LocalAddress();
+            if (own != null)
+            {
+                var b = own.GetAddressBytes();
+                b[3] = 255;
+                TrySend(bytes, new IPAddress(b));
+            }
             foreach (var address in extraBroadcastAddresses)
                 if (IPAddress.TryParse(address, out var ip))
                     TrySend(bytes, ip);
@@ -149,6 +166,22 @@ namespace CircuitAR.Networking
         {
             try { m_Udp?.Send(bytes, bytes.Length, new IPEndPoint(address, discoveryPort)); }
             catch (Exception e) { Debug.LogWarning($"[LanDiscovery] Send to {address} failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// This device's address on the local network, or null. "Connecting" a UDP socket sends nothing;
+        /// it only makes the system pick the interface it would use.
+        /// </summary>
+        public static IPAddress LocalAddress()
+        {
+            try
+            {
+                using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                probe.Connect(new IPEndPoint(IPAddress.Parse("10.255.255.255"), 9));
+                var address = (probe.LocalEndPoint as IPEndPoint)?.Address;
+                return address == null || IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) ? null : address;
+            }
+            catch (Exception) { return null; }
         }
 
         void OnDestroy() => Stop();

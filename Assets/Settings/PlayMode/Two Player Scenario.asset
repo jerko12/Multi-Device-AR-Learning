@@ -9,34 +9,53 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a689d91966dfb46499fb63f130d9b905, type: 3}
+  m_Script: {fileID: 15024, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: Two Player Scenario
   m_EditorClassIdentifier: 
   m_Description: A simple two player local testing scenario.
   m_EnableEditors: 1
   m_MainEditorInstance:
-    Name: Main Editor
+    Name: Editor
     <CorrespondingNodeId>k__BackingField: 
     m_Nodes: []
+    m_Role: 1
     m_PlayerTag: 
     m_InitialScene: {fileID: 0}
-  m_EditorInstances:
-  - Name: Player 2
-    <CorrespondingNodeId>k__BackingField: 
-    m_Nodes: []
-    m_PlayerTag: P2
-    m_InitialScene: {fileID: 0}
-    m_AdvancedConfiguration:
-      StreamLogsToMainEditor: 0
-      LogsColor: {r: 0.3643, g: 0.581, b: 0.8679, a: 1}
+    PlayerInstanceIndex: 0
+  m_EditorInstances: []
   m_LocalInstances: []
-  m_RemoteInstances: []
-  m_OverridePort: 0
-  m_Port: 0
-  m_MainEditorInstanceObsolete:
-    rid: -2
+  m_SerializedVersion: 1
+  m_Settings:
+    m_ExtensionsHash:
+      serializedVersion: 2
+      Hash: c16915d1f789adfc5d3631ffc39c502e
+    m_InstanceItems:
+    - rid: 1077190711544119660
+    - rid: 1077190711544119661
   references:
     version: 2
     RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
+    - rid: 1077190711544119660
+      type: {class: 'InstanceItem`2[[Unity.Multiplayer.PlayMode.Editor.MainEditorController, UnityEditor.MultiplayerModule],[Unity.Multiplayer.PlayMode.Editor.MainEditorController/InstanceSettings, UnityEditor.MultiplayerModule]]', ns: Unity.Multiplayer.PlayMode.Editor, asm: UnityEditor.MultiplayerModule}
+      data:
+        m_Id: 759b9bca24014c37846183341b1dbbc8
+        m_Name: Main Editor
+        m_RunMode: 0
+        m_Settings:
+          PlayerTag: 
+          RoleMask: 1
+          InitialScene: {fileID: 102900000, guid: b7ae8f01fb989ba4685a5dc1af9f40a9, type: 3}
+        m_Decorators: []
+    - rid: 1077190711544119661
+      type: {class: 'InstanceItem`2[[Unity.Multiplayer.PlayMode.Editor.CloneEditorController, UnityEditor.MultiplayerModule],[Unity.Multiplayer.PlayMode.Editor.CloneEditorController/InstanceSettings, UnityEditor.MultiplayerModule]]', ns: Unity.Multiplayer.PlayMode.Editor, asm: UnityEditor.MultiplayerModule}
+      data:
+        m_Id: f49f2d0e0661435994e5a9359bbc90fd
+        m_Name: Player 2
+        m_RunMode: 0
+        m_Settings:
+          PlayerTag: P2
+          RoleMask: 1
+          PlayerInstanceIndex: 1
+          StreamLogsToMainEditor: 0
+          LogsColor: {r: 0.3643, g: 0.581, b: 0.8679, a: 1}
+        m_Decorators: []

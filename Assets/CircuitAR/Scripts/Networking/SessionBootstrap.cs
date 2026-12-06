@@ -62,6 +62,18 @@ namespace CircuitAR.Networking
             foreach (var go in researcherOnly) if (go) go.SetActive(ResolvedRole == AppRole.Researcher);
             foreach (var go in studentOnly) if (go) go.SetActive(ResolvedRole == AppRole.Student);
             Debug.Log($"[Session] Running as {ResolvedRole}");
+            if (ResolvedRole == AppRole.Researcher) StopXR();
+        }
+
+        /// <summary>The laptop is a flat-screen observer: never start rendering to a headset that happens to be plugged in.</summary>
+        static void StopXR()
+        {
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var manager = settings != null ? settings.Manager : null;
+            if (manager == null || !manager.isInitializationComplete || manager.activeLoader == null) return;
+            manager.StopSubsystems();
+            manager.DeinitializeLoader();
+            Debug.Log("[Session] XR switched off on the researcher device");
         }
 
         void Start()
@@ -119,7 +131,7 @@ namespace CircuitAR.Networking
             // ConnectedClientsIds on a dedicated server only holds students.
             int students = m_Net.ConnectedClientsIds.Count;
             response.Approved = students < MaxStudents;
-            response.CreatePlayerObject = response.Approved;
+            response.CreatePlayerObject = false; // no avatars: no head or hand data is ever sent
             if (!response.Approved) response.Reason = "Session is full (4 students).";
         }
 
@@ -141,7 +153,9 @@ namespace CircuitAR.Networking
 
             m_Discovery.HostFound += OnFound;
             m_Discovery.StartSearching();
-            Status = "Looking for the researcher laptop...";
+            var own = LanDiscovery.LocalAddress();
+            string me = own != null ? $" (this headset: {own})" : " (this headset has no Wi-Fi address)";
+            Status = "Looking for the researcher laptop..." + me;
 
             float giveUpAt = Time.unscaledTime + fallbackAfterSeconds;
             while (foundIp == null && Time.unscaledTime < giveUpAt) yield return null;
@@ -151,7 +165,9 @@ namespace CircuitAR.Networking
 
             var address = foundIp ?? fallbackHostAddress;
             HostAddress = address;
-            Status = foundIp != null ? $"Connecting to {address}..." : $"Discovery found nothing, trying {address}...";
+            Status = foundIp != null
+                ? $"Connecting to {address}..."
+                : $"No laptop answered{me}. Same Wi-Fi? Firewall allows the app? Trying the hotspot address {address}...";
 
             m_Transport.SetConnectionData(address, foundIp != null ? foundPort : port);
             if (!m_Net.StartClient())
