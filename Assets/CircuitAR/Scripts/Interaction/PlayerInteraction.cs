@@ -474,7 +474,7 @@ namespace CircuitAR
             for (int i = 0; i < parts.Count; i++)
             {
                 var candidate = parts[i];
-                if (adjustableOnly && !Tools.NeedsAdjacent(candidate.Type)) continue;
+                if (adjustableOnly && !Tools.Tappable(candidate.Type)) continue;
                 Vector2 a = BoardLayout.NodePos(candidate.A), b = BoardLayout.NodePos(candidate.B);
                 float d;
                 if (candidate.Type == PartType.Voltmeter) d = Vector2.Distance(pos, BoardLayout.MeterBodyPos(candidate.A, candidate.B)) - 0.014f;
@@ -664,7 +664,7 @@ namespace CircuitAR
 
         void TryAdjust(Pointer ptr, Part part)
         {
-            if (!Tools.NeedsAdjacent(part.Type)) return; // wires and the voltmeter have nothing to adjust
+            if (!Tools.Tappable(part.Type)) return; // wires, meters: nothing to adjust
             // One tap = one change, even if hand tracking reports the tap twice.
             if (part.Id == m_LastAdjustPart && Time.unscaledTime < m_AdjustBlockedUntil) return;
             if (!EditOpen(ptr)) return;
@@ -1252,7 +1252,7 @@ namespace CircuitAR
 
             foreach (var part in Parts)
             {
-                if (!Tools.NeedsAdjacent(part.Type)) continue;
+                if (!Tools.Tappable(part.Type)) continue;
                 Vector2 a = BoardLayout.NodePos(part.A), b = BoardLayout.NodePos(part.B);
                 if (BoardLayout.DistanceToSegment(pos, Vector2.Lerp(a, b, 0.2f), Vector2.Lerp(a, b, 0.8f)) < (p.IsHand ? 0.016f : 0.011f)) return part.Id;
             }
@@ -1270,6 +1270,7 @@ namespace CircuitAR
                 case PartType.Resistor: return "Poke for " + GameConfig.Ohms(next.Value);
                 case PartType.Battery: return "Poke the flip icon to turn it round";
                 case PartType.Switch: return next.Flag ? "Poke to close it" : "Poke to open it";
+                case PartType.Diode: return "Poke the flip icon to turn it round";
                 default: return null;
             }
         }
@@ -1284,6 +1285,7 @@ namespace CircuitAR
                     return "Poke it to change it: " + string.Join(", ", values);
                 case PartType.Battery: return "Poke the flip icon to turn it round: + and - swap";
                 case PartType.Switch: return "Poke it to open or close it";
+                case PartType.Diode: return "Poke the flip icon to turn it round: it lets current through one way only";
                 default: return "";
             }
         }
@@ -1310,7 +1312,7 @@ namespace CircuitAR
             m_TipCheck = false;
             foreach (var part in Parts)
             {
-                if (part.Owner != Seat || !Tools.NeedsAdjacent(part.Type) || m_Tipped.Contains(part.Type)) continue;
+                if (part.Owner != Seat || !Tools.Tappable(part.Type) || m_Tipped.Contains(part.Type)) continue;
                 m_Tipped.Add(part.Type);
                 if (m_DemoHand != null) m_DemoHand.PlayTap(part);
                 m_Hud.Toast((BoardLayout.NodePos(part.A) + BoardLayout.NodePos(part.B)) * 0.5f, TipText(part.Type), 6f);

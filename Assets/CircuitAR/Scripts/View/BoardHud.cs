@@ -56,6 +56,8 @@ namespace CircuitAR
         Transform m_DemoSign;
         TextMeshPro m_DemoNote, m_DemoTitle;
         Phase m_SignPhase;
+        bool m_SignTrayIntro;
+        float m_DemoStartedUntil;
         readonly ThumbChip[] m_Thumbs = new ThumbChip[4];
         int m_ThumbVotes = -1, m_ThumbSeats = -1;
 
@@ -102,8 +104,9 @@ namespace CircuitAR
             // The input voltage is printed on the battery, the output readings on the lamp's plate.
             float batteryTop = BoardBuilder.BatteryHeight + 0.0012f, plateTop = BoardBuilder.LampPlateHeight + 0.0008f;
             float centre = (BoardBuilder.ColumnTop + BoardBuilder.ColumnBottom) * 0.5f, x = BoardBuilder.LampX;
+            // Small enough to stay on the round top of the cell (light text would vanish against the board beside it).
             m_InValue = Shapes.Text(transform, "In Value", BoardLayout.Local(new Vector2(BoardBuilder.BatteryX, centre + 0.004f), batteryTop), Shapes.Flat,
-                Shapes.FontLabel, "", Palette.TextLight, TextAlignmentOptions.Center, 0.048f, true);
+                Shapes.FontLabel * 0.75f, "", Palette.TextLight, TextAlignmentOptions.Center, 0.034f, true);
 
             m_OutValue = Shapes.Text(transform, "Out Value", BoardLayout.Local(new Vector2(x, 0.05f), plateTop), Shapes.Flat,
                 Shapes.FontLabel, "", Palette.TextLight, TextAlignmentOptions.Center, 0.064f, true);
@@ -311,16 +314,29 @@ namespace CircuitAR
                 if (show) Anim.Pop(m_DemoSign, 0.25f, 0.6f);
                 m_ThumbVotes = m_ThumbSeats = -1;
             }
+            // Everyone gave a thumbs-up for the demo: make it obvious that it has started (sound, pop, a few seconds of "STARTED").
+            bool trayIntro = show && state.Phase == Phase.Tutorial && state.TrayIntro;
+            if (show && m_SignTrayIntro && !trayIntro && state.Phase == Phase.Tutorial)
+            {
+                m_DemoStartedUntil = Time.unscaledTime + 4f;
+                Anim.Pop(m_DemoSign, 0.3f, 0.5f);
+                Sfx.Play(Sound.Chime, m_DemoSign.position, 0.8f);
+            }
+            m_SignTrayIntro = trayIntro;
             if (!show) return;
 
             var practiceBoard = PracticeBoard.Instance;
-            bool waiting = state.AwaitingNext || state.AwaitingReady || practice;
-            Set(m_DemoTitle, practice ? "PRACTICE: ONLY YOU SEE THIS BOARD" : "DEMO: JUST WATCH");
+            bool started = state.Phase == Phase.Tutorial && Time.unscaledTime < m_DemoStartedUntil;
+            bool waiting = state.TrayIntro || state.AwaitingNext || state.AwaitingReady || practice;
+            Set(m_DemoTitle, practice ? "PRACTICE: ONLY YOU SEE THIS BOARD"
+                : state.TrayIntro ? "READY FOR THE DEMO?"
+                : started ? "THE DEMO HAS STARTED: JUST WATCH"
+                : "DEMO: JUST WATCH");
             Set(m_DemoNote, state.Paused ? "Paused by the researcher."
                 : practice ? (practiceBoard != null && practiceBoard.Active ? practiceBoard.Progress : "")
+                : state.TrayIntro ? "Thumbs-up (A / X) when you are ready. The demo starts when everyone is."
                 : state.AwaitingNext ? "Thumbs-up (A / X) when you are ready for the next tool."
                 : state.AwaitingReady ? "Thumbs-up (A / X) when you are ready to go on."
-                : state.TrayIntro ? "Your tools wait on the shelf. First, watch how each one works."
                 : "Hands off for now: the board shows how each tool works.");
 
             var session = SessionManager.Instance;
@@ -538,7 +554,7 @@ namespace CircuitAR
             if (live)
             {
                 if (solution.Short) diff = "Short circuit";
-                else if (!closed) diff = "No closed loop";
+                else if (!closed) diff = solution.Blocked ? "A diode blocks" : "No closed loop";
                 else if (!target) diff = "";
                 else if (inRange) diff = "in range";
                 else diff = $"{GameConfig.Num(Math.Round(Math.Abs(error), 2))} V too {(error < 0 ? "low" : "high")}";
@@ -606,7 +622,7 @@ namespace CircuitAR
             Set(flowButton.Label, FlowView.On ? "Flow on" : "Flow");
             Shapes.Tint(flowButton.Face, FlowView.On ? Palette.Good : Palette.Slate);
             bool tutorial = connected && state.Phase == Phase.Tutorial;
-            Set(m_Buttons[(int)BoardLayout.Button.Test].Label, tutorial && state.AwaitingReady ? "READY" : tutorial && state.AwaitingNext ? "NEXT" : "TEST");
+            Set(m_Buttons[(int)BoardLayout.Button.Test].Label, tutorial && (state.AwaitingReady || state.TrayIntro) ? "READY" : tutorial && state.AwaitingNext ? "NEXT" : "TEST");
 
             var session = SessionManager.Instance;
             int seats = connected && session != null ? session.SeatMask : 0;

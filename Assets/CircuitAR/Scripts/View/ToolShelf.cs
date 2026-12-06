@@ -164,20 +164,26 @@ namespace CircuitAR
                 foreach (float volts in config.batteryValues) entries.Add((PartType.Battery, volts, GameConfig.Num(volts) + " V cell", true));
             if (Tools.Has(mask, PartType.Switch)) entries.Add((PartType.Switch, 0f, "Switch", true));
             if (Tools.Has(mask, PartType.Voltmeter)) entries.Add((PartType.Voltmeter, 0f, "Voltmeter", true));
+            if (Tools.Has(mask, PartType.Ammeter)) entries.Add((PartType.Ammeter, 0f, "Ammeter", true));
+            if (Tools.Has(mask, PartType.Diode)) entries.Add((PartType.Diode, 0f, "Diode", true));
 
-            // Left-aligned next to the name card.
-            float left = CardRight + 0.01f + ItemStep * 0.5f;
+            // Left-aligned next to the name card. Many tools (the demo preview shows all of them) move closer and get smaller.
+            float room = BoardLayout.Width * 0.5f - (CardRight + 0.01f);
+            float step = Mathf.Min(ItemStep, room / Mathf.Max(1, entries.Count));
+            float scale = step / ItemStep;
+            float left = CardRight + 0.01f + step * 0.5f;
             for (int i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
+                bool meter = entry.type == PartType.Voltmeter;
                 var root = new GameObject("Shelf " + entry.label).transform;
                 root.SetParent(m_Items, false);
-                root.localPosition = new Vector3(left + i * ItemStep, ShelfTop, entry.type == PartType.Voltmeter ? 0.024f : 0.014f);
+                root.localPosition = new Vector3(left + i * step, ShelfTop, meter ? 0.024f : 0.014f);
                 var view = new PartView(root, new Part { Type = entry.type, Value = entry.value, Owner = -1 }, config, false, true);
-                view.Root.transform.localScale = Vector3.one * (entry.type == PartType.Voltmeter ? 0.72f : 0.85f);
+                view.Root.transform.localScale = Vector3.one * ((meter ? 0.72f : entry.type == PartType.Ammeter ? 0.78f : 0.85f) * scale);
                 var label = Shapes.Text(root, "Label", new Vector3(0f, 0.0012f, -0.038f - root.localPosition.z + 0.014f), Shapes.Flat, 0.06f, entry.label,
-                    preview ? Palette.TextDim : Palette.TextDark, TextAlignmentOptions.Center, ItemStep - 0.006f, true, true);
-                label.rectTransform.sizeDelta = new Vector2(ItemStep - 0.006f, 0.016f);
+                    preview ? Palette.TextDim : Palette.TextDark, TextAlignmentOptions.Center, step - 0.006f, true, true);
+                label.rectTransform.sizeDelta = new Vector2(step - 0.006f, 0.016f);
                 m_List.Add(new TrayItem { Type = entry.type, Value = entry.value, Root = root, Grabbable = entry.grab && !preview });
                 if (dealt) Anim.Pop(root, 0.3f, 0.3f);
             }

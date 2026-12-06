@@ -62,10 +62,13 @@ namespace CircuitAR
         public float targetVoltage = 4.5f;
         public float tolerance = 0.2f;
         public bool requireClosedSwitch;
+        [Tooltip("0 = no limit. Otherwise the battery's current may be at most this many mA, and an ammeter must measure it " +
+                 "(it must carry all of the battery's current). Placeholder in texts: {ma}.")]
+        public float maxMilliamps;
         public List<PartType> toolsNeeded = new List<PartType>();
         [Tooltip("At most one of these is dealt as an extra.")]
         public List<PartType> extraTools = new List<PartType>();
-        [Tooltip("First box on the goal panel. Placeholders: {in}, {target}, {tol}.")]
+        [Tooltip("First box on the goal panel. Placeholders: {in}, {target}, {tol}, {ma}.")]
         public string goalText = "Get {target} V at the output (±{tol} V)";
         public List<MilestoneConfig> milestones = new List<MilestoneConfig>();
         public List<HintConfig> hints = new List<HintConfig>();
@@ -166,7 +169,7 @@ namespace CircuitAR
         public string[] playerColorNames = { "Blue", "Coral", "Green", "Violet" };
 
         [Header("Tutorial: first step, the tool shelf")]
-        [Tooltip("At most 160 characters (goal panel). Shown for its reading time (see below) plus a moment, then the tool demos start.")]
+        [Tooltip("At most 160 characters (goal panel). Shown until everyone gave a thumbs-up (or the researcher presses Start demo), then the tool demos start.")]
         [TextArea] public string trayIntroText = DefaultTrayIntro;
         [Tooltip("A demo message stays at least this long...")]
         public float readingSecondsBase = 2.5f;
@@ -201,6 +204,8 @@ namespace CircuitAR
         public string practiceResistorText = "Now poke the resistor to change its value. Each poke picks the next value.";
         public string practiceSwitchText = "The switch is open, so the lamp is off. Poke the switch to close it.";
         public string practiceMeterText = "Pinch the voltmeter on your shelf and let go over the ghost. It measures across the lamp.";
+        public string practiceAmmeterText = "Pinch the ammeter on your shelf and let go over the ghost. It sits in the loop and shows the current.";
+        public string practiceDiodeText = "Now poke the round flip icon in front of the diode. Turned round, it blocks the current: the lamp goes out.";
         public string practiceDoneText = "Well done! Forgot a gesture later? The TOOL GUIDE on the left shows it again. Puzzle 1 starts when everyone is done.";
         [Tooltip("Note above the tool guide when it lights up (after the practice, and when puzzle 1 starts).")]
         public string guidePointerText = "TOOL GUIDE: forgot how a tool works? Poke it here.";
@@ -213,6 +218,8 @@ namespace CircuitAR
                 case PartType.Wire: return practiceWireText;
                 case PartType.Switch: return practiceSwitchText;
                 case PartType.Voltmeter: return practiceMeterText;
+                case PartType.Ammeter: return practiceAmmeterText;
+                case PartType.Diode when step == PracticeStep.Adjust: return practiceDiodeText;
                 case PartType.Battery when step == PracticeStep.Adjust: return practiceFlipText;
                 case PartType.Resistor when step == PracticeStep.Adjust: return practiceResistorText;
                 default: return practicePlaceText.Replace("{tool}", tool == PartType.Battery ? "1.5 V cell" : ToolName(tool).ToLowerInvariant());
@@ -281,6 +288,7 @@ namespace CircuitAR
                     return true;
                 case PartType.Battery:
                 case PartType.Switch:
+                case PartType.Diode:
                     p.Flag = !p.Flag;
                     return true;
                 default:
@@ -294,6 +302,16 @@ namespace CircuitAR
 
         public static string Volts(double v, string format = "0.00") => (Math.Abs(v) < 0.005 ? 0 : v).ToString(format, Inv) + " V";
         public static string Num(double v) => v.ToString("0.##", Inv);
+
+        /// <summary>A current for the ammeter: mA, or µA when it is tiny (through the output lamp only).</summary>
+        public static string Amps(double amps)
+        {
+            amps = Math.Abs(amps);
+            if (amps >= 0.01) return (amps * 1000).ToString("0", Inv) + " mA";
+            if (amps >= 0.001) return (amps * 1000).ToString("0.0", Inv) + " mA";
+            if (amps >= 1e-6) return (amps * 1e6).ToString("0", Inv) + " µA";
+            return "0 mA";
+        }
 
         public static string Ohms(float ohms) =>
             ohms >= 1000f ? (ohms / 1000f).ToString("0.##", Inv) + " kΩ" : ohms.ToString("0", Inv) + " Ω";
@@ -309,9 +327,9 @@ namespace CircuitAR
             }
         }
 
-        public static string Fill(string text, double input, double target, double tolerance, double output) =>
+        public static string Fill(string text, double input, double target, double tolerance, double output, double maxMilliamps = 0) =>
             (text ?? "")
-                .Replace("{in}", Num(input)).Replace("{target}", Num(target)).Replace("{tol}", Num(tolerance))
+                .Replace("{in}", Num(input)).Replace("{target}", Num(target)).Replace("{tol}", Num(tolerance)).Replace("{ma}", Num(maxMilliamps))
                 .Replace("{out}", Num(Math.Round(output, 2))).Replace("{togo}", Num(Math.Round(Math.Abs(target - output), 2)));
 
         // ------------------------------------------------------------------ Defaults from the design document
@@ -357,8 +375,8 @@ namespace CircuitAR
         void OnValidate() => Sanitize();
 
         // Goal boxes hold at most 160 characters.
-        const string DefaultTrayIntro = "Your tools sit on the shelf at the front of your board. " +
-                                        "First, a short demo of each tool.";
+        const string DefaultTrayIntro = "Your tools will sit on the shelf at the front of your board. " +
+                                        "First, a short demo of each tool. Thumbs-up when you are ready to watch.";
 
         const string DefaultTutorialEnd = "Press Flow at the bottom of the board to see the electricity move. " +
                                           "When you all agree, give a thumbs-up (or press TEST) to start.";
@@ -378,7 +396,8 @@ namespace CircuitAR
 
         static List<ToolPage> DefaultTools()
         {
-            const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch, V = PartType.Voltmeter;
+            const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch, V = PartType.Voltmeter,
+                A = PartType.Ammeter, D = PartType.Diode;
             return new List<ToolPage>
             {
                 new ToolPage
@@ -471,18 +490,57 @@ namespace CircuitAR
                         Step(DemoOp.Place, V, "D1", "D2", caption: "Across the second one: the rest. Everyone can read it.", wait: 3.5f),
                     },
                 },
+                new ToolPage
+                {
+                    name = "Ammeter", plural = "Ammeter",
+                    whatItDoes = "Shows the current through it, in mA. Everyone sees the reading.",
+                    idea = "Current is the same all the way round a single loop.",
+                    howTo = "Put it in the loop, like a piece of wire, so the current runs through it.",
+                    demo = new List<DemoStep>
+                    {
+                        Clear("Ammeter: measures the current that runs through it."),
+                        Step(DemoOp.Place, W, "IN+", "C1", wait: 0.4f),
+                        Step(DemoOp.Place, W, "D1", "OUT+", wait: 0.4f),
+                        Step(DemoOp.Place, W, "OUT-", "IN-", wait: 0.4f),
+                        Step(DemoOp.Place, W, "D3", "IN-", wait: 0.4f),
+                        Step(DemoOp.Place, W, "D2", "D3", wait: 0.4f),
+                        Step(DemoOp.Place, R, "D1", "D2", 1000f, wait: 0.8f),
+                        Step(DemoOp.Place, A, "C1", "D1", caption: "In the loop, like a piece of wire: 3 mA comes from the battery.", wait: 3.5f),
+                        Step(DemoOp.Adjust, R, "D1", "D2", caption: "A smaller resistor lets more current through: 30 mA.", wait: 3.5f),
+                    },
+                },
+                new ToolPage
+                {
+                    name = "Diode", plural = "Diodes",
+                    whatItDoes = "Lets current through one way only, and takes 0.7 V. Turned round, it blocks.",
+                    idea = "Current has a direction: out of the battery's +, back into its -.",
+                    howTo = "Poke the round flip icon to turn the diode round.",
+                    demo = new List<DemoStep>
+                    {
+                        Clear("Diode: lets the current through one way only."),
+                        Step(DemoOp.Place, W, "IN+", "C1", wait: 0.4f),
+                        Step(DemoOp.Place, W, "D1", "OUT+", wait: 0.4f),
+                        Step(DemoOp.Place, W, "OUT-", "IN-", wait: 0.8f),
+                        Step(DemoOp.Place, D, "C1", "D1", caption: "Pointing the way the current flows: it lets it through and takes 0.7 V. 3 V in, 2.3 V out.", wait: 3.5f),
+                        Step(DemoOp.Adjust, D, "C1", "D1", caption: "Turned round, it blocks: no current, the lamp goes out.", wait: 3f),
+                        Step(DemoOp.Adjust, D, "C1", "D1", wait: 1.5f),
+                    },
+                },
             };
         }
 
         static List<PuzzleConfig> DefaultPuzzles()
         {
-            const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch, V = PartType.Voltmeter;
+            const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch, V = PartType.Voltmeter,
+                A = PartType.Ammeter, D = PartType.Diode;
             return new List<PuzzleConfig>
             {
                 new PuzzleConfig
                 {
-                    name = "Power up", inputVoltage = 1.5f, targetVoltage = 4.5f, tolerance = 0.2f,
-                    toolsNeeded = new List<PartType> { B, W, V },
+                    // Cells only make steps of 1.5 V (1.5 in: 3 or 4.5 V out). 3.8 V needs the diode's 0.7 V: 1.5 + 3 - 0.7.
+                    // A cell or the diode the wrong way round blocks the loop: the useful mistake of this puzzle.
+                    name = "Power up", inputVoltage = 1.5f, targetVoltage = 3.8f, tolerance = 0.2f,
+                    toolsNeeded = new List<PartType> { B, W, D, V },
                     extraTools = new List<PartType> { S },
                     milestones = new List<MilestoneConfig>
                     {
@@ -494,23 +552,28 @@ namespace CircuitAR
                     {
                         new HintConfig { tool = W, text = "Your wires can close the loop: output - needs a way back to input -." },
                         new HintConfig { tool = B, text = "Your battery cells can add voltage. Which way round do they go?" },
+                        new HintConfig { tool = D, text = "Cells only make steps of 1.5 V. Your diode takes 0.7 V, if it points the way the current flows." },
                     },
                 },
                 new PuzzleConfig
                 {
-                    name = "Drop it", inputVoltage = 9f, targetVoltage = 6f, tolerance = 0.2f,
-                    toolsNeeded = new List<PartType> { R, W, V },
+                    // At most 5 mA rules out the small resistors (470 over 1k draws 6 mA): 1k over 2 x 1k draws 3 mA.
+                    name = "Drop it", inputVoltage = 9f, targetVoltage = 6f, tolerance = 0.2f, maxMilliamps = 5f,
+                    goalText = "Get {target} V at the output (±{tol} V), with at most {ma} mA from the battery. The ammeter must measure it.",
+                    toolsNeeded = new List<PartType> { R, W, A, V },
                     extraTools = new List<PartType> { S },
                     milestones = new List<MilestoneConfig>
                     {
                         new MilestoneConfig { kind = MilestoneKind.LoopClosed, text = "The loop is closed." },
+                        new MilestoneConfig { kind = MilestoneKind.AmmeterInLoop, text = "The ammeter measures the battery's current. At most {ma} mA?" },
                         new MilestoneConfig { kind = MilestoneKind.RightDirection, text = "Output is {out} V, {togo} V to go." },
-                        new MilestoneConfig { kind = MilestoneKind.InRange, text = "The output is in range. Agree and test!" },
+                        new MilestoneConfig { kind = MilestoneKind.InRange, text = "The output is in range. Current low enough? Then agree and test!" },
                     },
                     hints = new List<HintConfig>
                     {
                         new HintConfig { tool = R, text = "Your resistors could lower the voltage. One alone is not enough: the current needs a second way back." },
                         new HintConfig { tool = V, text = "Measure across each resistor with your voltmeter: where does the voltage go? (Or press Flow.)" },
+                        new HintConfig { tool = A, text = "Put your ammeter where all the battery's current passes, like a wire in the loop. Bigger resistors, less current." },
                     },
                 },
                 new PuzzleConfig

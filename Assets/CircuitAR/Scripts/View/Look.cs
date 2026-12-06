@@ -30,6 +30,7 @@ namespace CircuitAR
         public static readonly Color GlowBright = new Color(1.00f, 0.93f, 0.72f);
         public static readonly Color Warn = new Color(0.92f, 0.28f, 0.22f);
         public static readonly Color Glass = new Color(0.80f, 0.82f, 0.82f);
+        public static readonly Color Plum = new Color(0.50f, 0.32f, 0.58f);
 
         public static Color PartColor(PartType type)
         {
@@ -39,6 +40,7 @@ namespace CircuitAR
                 case PartType.Battery: return Teal;
                 case PartType.Switch: return Slate;
                 case PartType.Wire: return Graphite;
+                case PartType.Diode: return Plum;
                 default: return White;
             }
         }

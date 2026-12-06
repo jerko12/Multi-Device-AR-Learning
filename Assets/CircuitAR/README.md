@@ -35,7 +35,10 @@ After you change code or `GameConfig`, rebuild **both**: laptop and headsets mus
 3. Start the app on the Quests. They find the laptop by themselves. Each student pinches the board, puts it where they like and presses **Pin**.
    **Move** unpins it again (move mode) at any time, also in the lobby.
 4. Laptop panel: set the group code → *Set + new log*, then **Start session**. A short note points at the tool shelf
-   at the front of each board, then the board shows each tool in a short animated demo. Each explanation appears on a
+   at the front of each board, and the sign above the board asks **READY FOR THE DEMO?** with each player's thumbs-up
+   (the TEST button reads **READY**). The demo starts when everyone gave a thumbs-up (or pressed READY); the laptop has a
+   *Start demo* button if someone is stuck. The sign then reads **THE DEMO HAS STARTED: JUST WATCH** for a few seconds,
+   with a chime. The board shows each tool in a short animated demo. Each explanation appears on a
    bar next to the part it is about (and on the goal panel) and stays up for its reading time
    (`GameConfig → readingSecondsBase + readingSecondsPerChar` per character). After each tool the TEST
    button reads **NEXT**: the next tool starts when everyone pressed it (or gave a thumbs-up); the laptop has a
@@ -43,7 +46,8 @@ After you change code or `GameConfig`, rebuild **both**: laptop and headsets mus
    (or puzzle 1 directly when `GameConfig → practiceAfterDemo` / the panel option is off).
    **Practice**: puzzle 1's tools are dealt now, and each player gets a private board (only they see it) with one
    short task per tool they hold: wire = close the loop, cell = place it and poke the flip icon, resistor = place it
-   and poke it once, switch = poke it closed, voltmeter = place it across the output. A ghost shows where the part
+   and poke it once, switch = poke it closed, voltmeter = place it across the output, ammeter = place it in the + path
+   (it shows the current), diode = place it in the + path and poke its flip icon (it blocks, the lamp goes out). A ghost shows where the part
    goes, a caption says what to do, and the see-through hand shows the gesture (again after
    `practiceHandRepeatSeconds` without progress). The battery and lamp follow the private circuit. Undo works within
    a step; the setup parts cannot be removed. The sign above the board says which tool you are on and shows each
@@ -130,10 +134,10 @@ app sees (`L ctrl(IS) trig`, `R hand pinch`, `none`...). Turn it off before the 
 | Pointing time | `point` (`position` = last target, `value` = seconds) |
 | Pings | `ping` (`position` = the part or snap point it landed on, or `board`) |
 | Handover | `;handover_from=P2` in `value`: acted on a part another player pointed at or pinged in the last 10 s |
-| Time to solve, failed tests | `puzzle_start`, `test_start`, `test_fail` (reason), `test_pass`, `milestone` |
+| Time to solve, failed tests | `puzzle_start`, `test_start`, `test_fail` (reason: `short`, `open_loop`, `out_of_range`, `switch_not_in_loop`, `current_not_measured`, `current_too_high`, `current_not_measured_and_too_high`), `test_pass`, `milestone`. In a puzzle with a current limit, `test_fail` and `test_pass` add `battery_ma` |
 | Trial and error (RQ3) | `test_start` value: `since_change` = seconds since the last circuit change (pauses included), `changes` = changes since the previous test |
 | Flow use | `flow_on`, `flow_off` per player |
-| Tutorial | `tutorial_start`, `tray_intro_end` (shelf note done, demos start), `vote` (NEXT pressed), `demo_next` (`everyone` or `researcher`) |
+| Tutorial | `tutorial_start`, `tray_intro_end` (everyone gave a thumbs-up, demos start; `value` = `everyone` or `researcher`), `vote` (NEXT pressed), `demo_next` (`everyone` or `researcher`) |
 | Practice | `practice_start` and `deal` (laptop), `practice_begin` (`value` = the player's tools), `practice_step` (`tool`; `value` = place or adjust;seconds), `practice_done` (`value` = seconds in total), `practice_skip` (laptop), `puzzle_start` with `kept_practice_deal` |
 | Board placement | `board_pinned` / `board_unpinned`, `board_grab` (`value` = pinch, pinch_far or grip) |
 | Tool guide use | `guide_open` (`tool`, `value` = tap / drop), `guide_highlight` (`value` = practice_done or puzzle_1), `howto_start` / `howto_end` (`value` = thumbs_up or new_round; seconds), `tap_tip` (first-placement tip shown) |
@@ -143,14 +147,28 @@ app sees (`L ctrl(IS) trig`, `R hand pinch`, `none`...). Turn it off before the 
 - **XR stack**: Unity XR Interaction Toolkit rig + OpenXR + XR Hands instead of Meta's SDKs. Hands and controllers are read by `HandInput`.
 - **Tutorial**: the board itself demonstrates each tool with a short animation and a see-through hand showing the gesture (same demos loop on the tool guide's mini board, and play on your own board via *How to use*). The wire demo closes the loop, points out the moving Flow dots (out of the battery's +, through the lamp, back to −), then removes a wire so the dots stop.
 - **Grid labels**: letters A–F along the front edge and numbers 1–4 on both sides (just above each row's line, clear of the wires from the battery and lamp), so players can say "put it on C3". Row 1 is the far row, as in the logs.
-- **Wires** may span any two points and connect to every snap point they pass over, so another wire can join a long wire in the middle. Resistor, battery and switch sit between neighbouring points. One part per stretch (a wire cannot run over a resistor); a voltmeter may sit across a part.
+- **Wires** may span any two points and connect to every snap point they pass over, so another wire can join a long wire in the middle. Resistor, battery, switch, ammeter and diode sit between neighbouring points. One part per stretch (a wire cannot run over a resistor); a voltmeter may sit across a part.
 - **Battery**: the shelf holds a 1.5 V and a 3 V cell; poking its flip icon turns it round. **Resistor** starts at 100 Ω; tapping cycles 100 / 220 / 470 / 1 k.
 - **Flow** (replaces the voltage lens): a personal button. Dots run along the wires in the direction of the current; on the way in their colour shows the voltage there against the target (black at 0 V, faint green when too low, green when right, red when too high), on the way back they are blue. The dots also run up through the battery (− to +) and down through the lamp, so a closed loop shows as one ring. Flow is **on by default** (`GameConfig → flowOnAtStart`): on at app start and again whenever a session leaves the lobby; the button still turns it off per player.
-- **Input and output**: the board's input is a battery between IN+ and IN− (white + end, its voltage printed on it); the output is a lamp
+- **Input and output**: the board's input is a battery between IN+ and IN−, a round cell like the battery tool (white + end, its voltage printed on it); the output is a lamp
   between OUT+ and OUT−, with the reading, target and difference on its plate. The lamp is dark while the loop is open, starts to
   glow at `GameConfig → lampGlowStart` of the target, gets brighter towards the target range and is fully lit in range. Above the
   range it turns red, pulses and shows a "!" (with "too high" in the text). In the tool demo (no target) it glows with the output.
   The lamp replaces the old side gauge.
+- **Seven tools, three puzzles for four players** (puzzles 1 and 2 need four tools, plus the switch as an extra; puzzle 3 needs five):
+  1. *Power up*: 1.5 V in, 3.8 V ±0.2 out. Battery cells, wire, **diode**, voltmeter. Cells only give steps of 1.5 V, so
+     the diode's 0.7 V is needed (1.5 + 3 − 0.7). A cell or the diode the wrong way round is the useful mistake.
+  2. *Drop it*: 9 V in, 6 V ±0.2 out, and at most 5 mA from the battery (`PuzzleConfig → maxMilliamps`), measured by
+     an **ammeter** that carries all of the battery's current. Resistors, wire, ammeter, voltmeter. The 5 mA rules out
+     470 Ω over 1 kΩ (6.1 mA): 1 kΩ over 2 × 1 kΩ (3 mA) passes. A failed test on the current says so on the goal panel, one box per problem (the ammeter sees only part of the
+     current; the current is over the limit), so a group that has both does not fix one and fail again on the other.
+  3. *Mixed*: unchanged (3 V in, 4 V out through a closed switch; wire, resistors, cells, switch, voltmeter).
+  The voltmeter is the softest of the four roles: Flow and the lamp already show when the output is in range.
+- **Ammeter** sits in the loop like a piece of wire (no resistance) and shows the current through it: mA, or µA when only
+  the lamp's tiny current passes. Nothing to poke.
+- **Diode** lets current through one way only (the triangle on top points that way; the white band is the end where the
+  current comes out) and takes 0.7 V. Poke its flip icon to turn it round. Turned round it blocks: no loop, and the
+  lamp plate says "A diode blocks". The solver models it as on (0.7 V + 0.5 Ω) or off, and repeats until the states agree.
 - **Voltmeter** always shows a positive reading: its + marking (light probe) moves to whichever probe touches the higher voltage, so how it was placed never makes a correct circuit read negative.
 - **Output** is measured across 1 MΩ, so the divider reads 6.00 V. "Closed loop" = a path from IN+ through the output back to IN−.
 - **Haptics** (controllers only): one pattern per kind of action (select, grab, place, remove, press, warning, success, notify), tunable in `GameConfig → Controller haptics`.

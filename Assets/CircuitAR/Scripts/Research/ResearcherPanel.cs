@@ -128,14 +128,14 @@ namespace CircuitAR
                 GUI.color = old;
                 bool bit = (state.Votes & (1 << seat)) != 0;
                 string voted = state.Phase == Phase.Practice ? (bit ? "  |  practice done" : "  |  practising")
-                    : bit ? (state.AwaitingNext ? "  |  pressed NEXT" : "  |  thumbs-up") : "";
+                    : bit ? (state.AwaitingNext || state.TrayIntro ? "  |  pressed NEXT / READY" : "  |  thumbs-up") : "";
                 GUILayout.Label($"   {(p.Pinned ? "board pinned" : "placing board")}{voted}\n   {config.ToolList(p.ToolMask)}", m_Small);
             }
 
             // ---- Session flow
             GUILayout.Space(8);
             GUILayout.Label("Session", m_Title);
-            string where = state.Phase.ToString() + (state.TrayIntro ? ": tool shelf intro" : state.AwaitingNext ? ": waiting for NEXT" : "") + (state.Paused ? " (paused)" : "");
+            string where = state.Phase.ToString() + (state.TrayIntro ? ": tool shelf intro, waiting for thumbs-up" : state.AwaitingNext ? ": waiting for NEXT" : "") + (state.Paused ? " (paused)" : "");
             if (state.Puzzle >= 0 && flow.Puzzle != null) where += $"  |  puzzle {state.Puzzle + 1}: {flow.Puzzle.name}";
             GUILayout.Label(where, m_Wrap);
             if (state.Phase != Phase.Lobby && state.Phase != Phase.Finished)
@@ -158,6 +158,7 @@ namespace CircuitAR
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Tool demo")) flow.ServerStartTutorial();
+            if (state.Phase == Phase.Tutorial && state.TrayIntro && GUILayout.Button("Start demo")) flow.ServerBeginDemos();
             if (state.Phase == Phase.Tutorial && state.AwaitingNext && GUILayout.Button("Next demo")) flow.ServerNextDemo();
             if (state.Phase == Phase.Practice && GUILayout.Button("Skip practice")) flow.ServerSkipPractice();
             GUI.enabled = flow.Puzzle != null;

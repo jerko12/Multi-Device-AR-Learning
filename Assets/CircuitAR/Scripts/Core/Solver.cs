@@ -19,6 +19,10 @@ namespace CircuitAR
         public double Output;
         /// <summary>A source is (nearly) shorted.</summary>
         public bool Short;
+        /// <summary>The loop is open only because a diode points against the current.</summary>
+        public bool Blocked;
+        /// <summary>Amps out of IN+ into the circuit: the battery's current.</summary>
+        public double SourceAmps;
         public double InputVoltage;
         public double MaxAbsV;
 
@@ -28,7 +32,8 @@ namespace CircuitAR
     }
 
     /// <summary>
-    /// Node-voltage solver. Every part is a conductance, batteries add a voltage, IN- is 0 V.
+    /// Node-voltage solver. Every part is a conductance, batteries add a voltage, IN- is 0 V. A diode is ideal with a
+    /// 0.7 V drop: it conducts (as a 0.7 V step) or blocks, found by a few rounds of solving.
     /// The output is measured across a large load resistor, so readings match the "unloaded" school maths.
     /// Wires and sources get a tiny resistance: nothing is ever singular, and a shorted source shows up as a huge current.
     /// </summary>
@@ -41,69 +46,93 @@ namespace CircuitAR
         public const double ShortAmps = 3.0;
         /// <summary>Currents below this count as "no current" (leak level).</summary>
         public const double FlowAmps = 1e-7;
+        /// <summary>A conducting diode takes this much voltage (silicon, as in school books).</summary>
+        public const double DiodeDrop = 0.7;
+        public const double DiodeOhms = 0.5;
 
         const int N = Grid.NodeCount;
         const int Ground = Grid.InMinus;
 
         public static Solution Solve(IReadOnlyList<Part> parts, double inputVoltage, double loadOhms = DefaultLoadOhms)
         {
+            // Diodes: guess they all conduct, solve, then switch off the ones that carry current backwards and switch on the
+            // ones with more than the drop across them in their direction. A few rounds settle every circuit on this board.
+            bool[] on = null;
+            for (int i = 0; i < parts.Count; i++)
+                if (parts[i].Type == PartType.Diode) { on ??= new bool[parts.Count]; on[i] = true; }
+
+            var s = SolveOnce(parts, inputVoltage, loadOhms, on);
+            for (int round = 0; on != null && round < 12; round++)
+            {
+                bool changed = false;
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var p = parts[i];
+                    if (p.Type != PartType.Diode) continue;
+                    double forwardVolts = p.Flag ? s.V[p.B] - s.V[p.A] : s.V[p.A] - s.V[p.B];
+                    double forwardAmps = p.Flag ? -s.CurrentOf(p.Id) : s.CurrentOf(p.Id);
+                    bool want = on[i] ? forwardAmps > -1e-9 : forwardVolts > DiodeDrop + 1e-6;
+                    if (want != on[i]) { on[i] = want; changed = true; }
+                }
+                if (!changed) break;
+                s = SolveOnce(parts, inputVoltage, loadOhms, on);
+            }
+
+            // A diode turned the wrong way: the loop would be closed if it conducted. Say so, instead of "no closed loop".
+            if (on != null && !s.LoopClosed)
+            {
+                bool anyOff = false;
+                for (int i = 0; i < on.Length; i++) anyOff |= parts[i].Type == PartType.Diode && !on[i];
+                if (anyOff)
+                {
+                    var all = new bool[parts.Count];
+                    for (int i = 0; i < all.Length; i++) all[i] = true;
+                    s.Blocked = Connectivity(parts, all, out _);
+                }
+            }
+            return s;
+        }
+
+        static Solution SolveOnce(IReadOnlyList<Part> parts, double inputVoltage, double loadOhms, bool[] diodeOn)
+        {
             var s = new Solution { InputVoltage = inputVoltage };
             var g = new double[N, N];
             var rhs = new double[N];
-            var all = new int[N];     // connectivity through parts + input + output
-            var loop = new int[N];    // connectivity through parts + output, without the input source
-            var bare = new int[N];    // connectivity through parts only
             var path = new List<int>();
-            for (int i = 0; i < N; i++) { all[i] = i; loop[i] = i; bare[i] = i; g[i, i] = LeakSiemens; }
+            for (int i = 0; i < N; i++) g[i, i] = LeakSiemens;
 
             // Input source: IN+ sits inputVoltage above IN-.
             Stamp(g, rhs, Grid.InMinus, Grid.InPlus, 1.0 / SourceOhms, inputVoltage);
-            Union(all, Grid.InMinus, Grid.InPlus);
-
             // Output load.
             if (loadOhms > 0) Stamp(g, rhs, Grid.OutPlus, Grid.OutMinus, 1.0 / loadOhms, 0);
-            Union(all, Grid.OutPlus, Grid.OutMinus);
-            Union(loop, Grid.OutPlus, Grid.OutMinus);
 
             for (int i = 0; i < parts.Count; i++)
             {
                 var p = parts[i];
-                if (!Element(p, out double cond, out double emf)) continue;
+                if (!Element(p, diodeOn == null || diodeOn[i], out double cond, out double emf)) continue;
                 // A wire is connected to every snap point it passes over, not only to its two ends.
                 if (p.Type == PartType.Wire) Grid.Path(p.A, p.B, path);
                 else { path.Clear(); path.Add(p.A); path.Add(p.B); }
-                for (int k = 0; k + 1 < path.Count; k++)
-                {
-                    Stamp(g, rhs, path[k], path[k + 1], cond, emf);
-                    Union(all, path[k], path[k + 1]);
-                    Union(loop, path[k], path[k + 1]);
-                    Union(bare, path[k], path[k + 1]);
-                }
+                for (int k = 0; k + 1 < path.Count; k++) Stamp(g, rhs, path[k], path[k + 1], cond, emf);
             }
 
             SolveGrounded(g, rhs, s.V);
 
+            s.LoopClosed = Connectivity(parts, diodeOn, out var components);
             for (int i = 0; i < N; i++)
             {
-                s.Component[i] = Find(all, i);
+                s.Component[i] = components[i];
                 if (Math.Abs(s.V[i]) > s.MaxAbsV) s.MaxAbsV = Math.Abs(s.V[i]);
             }
-
-            // Closed loop: current can leave IN+, pass through the output and come back to IN-.
-            // An open switch or a missing return wire breaks this, even if both output terminals touch the circuit.
-            // Both output terminals must also be wired to the circuit themselves (not just to each other).
-            int root = Find(loop, Grid.InPlus), plus = Find(bare, Grid.InPlus), minus = Find(bare, Grid.InMinus);
-            int outPlus = Find(bare, Grid.OutPlus), outMinus = Find(bare, Grid.OutMinus);
-            s.LoopClosed = Find(loop, Grid.InMinus) == root && Find(loop, Grid.OutPlus) == root &&
-                           (outPlus == plus || outPlus == minus) && (outMinus == plus || outMinus == minus);
             s.Output = s.V[Grid.OutPlus] - s.V[Grid.OutMinus];
 
-            double sourceAmps = (s.V[Grid.InMinus] - s.V[Grid.InPlus] + inputVoltage) / SourceOhms;
-            s.Short = Math.Abs(sourceAmps) > ShortAmps;
+            // Out of IN+ into the circuit (positive when the battery drives current round the loop).
+            s.SourceAmps = (s.V[Grid.InMinus] - s.V[Grid.InPlus] + inputVoltage) / SourceOhms;
+            s.Short = Math.Abs(s.SourceAmps) > ShortAmps;
             for (int i = 0; i < parts.Count; i++)
             {
                 var p = parts[i];
-                if (!Element(p, out double cond, out double emf)) continue;
+                if (!Element(p, diodeOn == null || diodeOn[i], out double cond, out double emf)) { if (p.Type == PartType.Diode) s.Current[p.Id] = 0; continue; }
                 double amps = cond * (s.V[p.A] - s.V[p.B] + emf);
                 if (p.Type == PartType.Wire)
                 {
@@ -122,8 +151,44 @@ namespace CircuitAR
             return s;
         }
 
+        /// <summary>
+        /// Closed loop: current can leave IN+, pass through the output and come back to IN-. An open switch, a blocking diode
+        /// or a missing return wire breaks it, even if both output terminals touch the circuit. Both output terminals must
+        /// also be wired to the circuit themselves (not just to each other). Also returns the connected groups of nodes.
+        /// </summary>
+        static bool Connectivity(IReadOnlyList<Part> parts, bool[] diodeOn, out int[] components)
+        {
+            var all = new int[N];     // connectivity through parts + input + output
+            var loop = new int[N];    // connectivity through parts + output, without the input source
+            var bare = new int[N];    // connectivity through parts only
+            var path = new List<int>();
+            for (int i = 0; i < N; i++) { all[i] = i; loop[i] = i; bare[i] = i; }
+            Union(all, Grid.InMinus, Grid.InPlus);
+            Union(all, Grid.OutPlus, Grid.OutMinus);
+            Union(loop, Grid.OutPlus, Grid.OutMinus);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var p = parts[i];
+                if (!Element(p, diodeOn == null || diodeOn[i], out _, out _)) continue;
+                if (p.Type == PartType.Wire) Grid.Path(p.A, p.B, path);
+                else { path.Clear(); path.Add(p.A); path.Add(p.B); }
+                for (int k = 0; k + 1 < path.Count; k++)
+                {
+                    Union(all, path[k], path[k + 1]);
+                    Union(loop, path[k], path[k + 1]);
+                    Union(bare, path[k], path[k + 1]);
+                }
+            }
+            components = new int[N];
+            for (int i = 0; i < N; i++) components[i] = Find(all, i);
+            int root = Find(loop, Grid.InPlus), plus = Find(bare, Grid.InPlus), minus = Find(bare, Grid.InMinus);
+            int outPlus = Find(bare, Grid.OutPlus), outMinus = Find(bare, Grid.OutMinus);
+            return Find(loop, Grid.InMinus) == root && Find(loop, Grid.OutPlus) == root &&
+                   (outPlus == plus || outPlus == minus) && (outMinus == plus || outMinus == minus);
+        }
+
         /// <summary>Conductance and voltage rise (A to B) of a part. False if it carries no current at all.</summary>
-        static bool Element(Part p, out double conductance, out double emf)
+        static bool Element(Part p, bool diodeOn, out double conductance, out double emf)
         {
             emf = 0;
             conductance = 0;
@@ -131,6 +196,7 @@ namespace CircuitAR
             switch (p.Type)
             {
                 case PartType.Wire:
+                case PartType.Ammeter: // an ideal ammeter is a piece of wire with a display
                     conductance = 1.0 / WireOhms;
                     return true;
                 case PartType.Switch:
@@ -143,6 +209,11 @@ namespace CircuitAR
                 case PartType.Battery:
                     conductance = 1.0 / SourceOhms;
                     emf = p.Flag ? -p.Value : p.Value; // + side at B, unless flipped
+                    return true;
+                case PartType.Diode:
+                    if (!diodeOn) return false; // blocking
+                    conductance = 1.0 / DiodeOhms;
+                    emf = p.Flag ? DiodeDrop : -DiodeDrop; // conducts A to B (B is 0.7 V lower), unless turned round
                     return true;
                 default:
                     return false;
@@ -224,6 +295,8 @@ namespace CircuitAR
         InRange,
         /// <summary>A closed switch carries the loop current.</summary>
         SwitchInLoop,
+        /// <summary>An ammeter carries (nearly) all of the battery's current.</summary>
+        AmmeterInLoop,
     }
 
     /// <summary>Checks done by the host on every change of the circuit.</summary>
@@ -240,8 +313,23 @@ namespace CircuitAR
         public static bool InRange(Solution s, double target, double tolerance) =>
             s.LoopClosed && !s.Short && Math.Abs(s.Output - target) <= tolerance + 1e-6;
 
-        public static bool Solved(Solution s, IReadOnlyList<Part> parts, double target, double tolerance, bool requireSwitch) =>
-            InRange(s, target, tolerance) && (!requireSwitch || SwitchInLoop(s, parts));
+        /// <summary>An ammeter sits where all the battery's current passes (within 5 %), so it measures that current.</summary>
+        public static bool AmmeterMeasuresBattery(Solution s, IReadOnlyList<Part> parts)
+        {
+            double battery = Math.Abs(s.SourceAmps);
+            if (!s.LoopClosed || battery <= Solver.FlowAmps) return false;
+            for (int i = 0; i < parts.Count; i++)
+                if (parts[i].Type == PartType.Ammeter && Math.Abs(Math.Abs(s.CurrentOf(parts[i].Id)) - battery) <= battery * 0.05 + 1e-9)
+                    return true;
+            return false;
+        }
+
+        /// <summary>No current limit, or the battery current is measured by an ammeter and is at most the limit.</summary>
+        public static bool CurrentOk(Solution s, IReadOnlyList<Part> parts, double maxMilliamps) =>
+            maxMilliamps <= 0 || (AmmeterMeasuresBattery(s, parts) && Math.Abs(s.SourceAmps) * 1000.0 <= maxMilliamps + 1e-6);
+
+        public static bool Solved(Solution s, IReadOnlyList<Part> parts, double target, double tolerance, bool requireSwitch, double maxMilliamps = 0) =>
+            InRange(s, target, tolerance) && (!requireSwitch || SwitchInLoop(s, parts)) && CurrentOk(s, parts, maxMilliamps);
 
         public static bool Reached(MilestoneKind kind, Solution s, IReadOnlyList<Part> parts, double target, double tolerance)
         {
@@ -250,6 +338,7 @@ namespace CircuitAR
                 case MilestoneKind.LoopClosed: return s.LoopClosed && !s.Short;
                 case MilestoneKind.InRange: return InRange(s, target, tolerance);
                 case MilestoneKind.SwitchInLoop: return s.LoopClosed && SwitchInLoop(s, parts);
+                case MilestoneKind.AmmeterInLoop: return !s.Short && AmmeterMeasuresBattery(s, parts);
                 case MilestoneKind.RightDirection:
                     double before = Math.Abs(target - s.InputVoltage), now = Math.Abs(target - s.Output);
                     return s.LoopClosed && !s.Short && before > tolerance && now < before * 0.75;

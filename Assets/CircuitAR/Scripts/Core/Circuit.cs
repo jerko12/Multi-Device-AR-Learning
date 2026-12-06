@@ -4,13 +4,14 @@ using System.Collections.Generic;
 namespace CircuitAR
 {
     /// <summary>
-    /// The six dealt tools. A tool and the part it places are the same thing, so one enum covers both.
+    /// The dealt tools. A tool and the part it places are the same thing, so one enum covers both.
+    /// New tools go at the end: the numbers are synced and stored in the config asset.
     /// </summary>
-    public enum PartType : byte { Wire, Resistor, Battery, Switch, Voltmeter }
+    public enum PartType : byte { Wire, Resistor, Battery, Switch, Voltmeter, Ammeter, Diode }
 
     public static class Tools
     {
-        public const int Count = 5;
+        public const int Count = 7;
         public const int AllMask = (1 << Count) - 1;
 
         public static int Bit(PartType t) => 1 << (int)t;
@@ -30,16 +31,20 @@ namespace CircuitAR
             return n;
         }
 
-        /// <summary>Wire, resistor, battery and switch carry current. The voltmeter only observes.</summary>
-        public static bool IsElectrical(PartType t) => t <= PartType.Switch;
+        /// <summary>Everything but the voltmeter carries current (the ammeter like a wire). The voltmeter only observes.</summary>
+        public static bool IsElectrical(PartType t) => t != PartType.Voltmeter && (int)t < Count;
 
-        /// <summary>Resistor, battery and switch sit between two neighbouring snap points.</summary>
-        public static bool NeedsAdjacent(PartType t) => t == PartType.Resistor || t == PartType.Battery || t == PartType.Switch;
+        /// <summary>Resistor, battery, switch, ammeter and diode sit between two neighbouring snap points.</summary>
+        public static bool NeedsAdjacent(PartType t) =>
+            t == PartType.Resistor || t == PartType.Battery || t == PartType.Switch || t == PartType.Ammeter || t == PartType.Diode;
+
+        /// <summary>A poke changes it: resistor value, cell or diode turned round, switch opened or closed.</summary>
+        public static bool Tappable(PartType t) => t == PartType.Resistor || t == PartType.Battery || t == PartType.Switch || t == PartType.Diode;
     }
 
     /// <summary>
     /// One part on the board: an edge between two nodes.
-    /// Value: ohms for a resistor, volts for a battery. Flag: battery flipped / switch closed.
+    /// Value: ohms for a resistor, volts for a battery. Flag: battery or diode turned round / switch closed.
     /// </summary>
     public partial struct Part
     {

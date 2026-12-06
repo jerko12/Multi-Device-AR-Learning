@@ -86,6 +86,27 @@ namespace CircuitAR
                     task.Ghost = P(PartType.Voltmeter, "F2", "F3");
                     task.Steps = new[] { PracticeStep.Place };
                     break;
+
+                case PartType.Ammeter:
+                    // A resistor down to the way back, and a gap in the + path for the ammeter: it shows the current (mA).
+                    s.Add(P(PartType.Wire, "IN+", "C1"));
+                    s.Add(P(PartType.Wire, "D1", "OUT+"));
+                    s.Add(P(PartType.Wire, "IN-", "OUT-"));
+                    s.Add(P(PartType.Resistor, "D1", "D2", -1, 1000f));
+                    s.Add(P(PartType.Wire, "D2", "D3"));
+                    s.Add(P(PartType.Wire, "D3", "IN-"));
+                    task.Ghost = P(PartType.Ammeter, "C1", "D1");
+                    task.Steps = new[] { PracticeStep.Place };
+                    break;
+
+                case PartType.Diode:
+                    // A gap in the + path: the diode lets the current through, then one poke turns it round and it blocks.
+                    s.Add(P(PartType.Wire, "IN+", "C1"));
+                    s.Add(P(PartType.Wire, "D1", "OUT+"));
+                    s.Add(P(PartType.Wire, "IN-", "OUT-"));
+                    task.Ghost = P(PartType.Diode, "C1", "D1");
+                    task.Steps = new[] { PracticeStep.Place, PracticeStep.Adjust };
+                    break;
             }
             task.HasGhost = tool != PartType.Switch;
             return task;
@@ -107,6 +128,11 @@ namespace CircuitAR
                         : Any(parts, PartType.Resistor, p => Math.Abs(p.Value - resistorValue) > 0.5f);
                 case PartType.Switch:
                     return Any(parts, PartType.Switch, p => p.Flag);
+                case PartType.Ammeter:
+                    return closed && Any(parts, PartType.Ammeter, p => p.Owner >= 0 && Math.Abs(solution.CurrentOf(p.Id)) > 1e-4);
+                case PartType.Diode:
+                    return step == PracticeStep.Place ? closed && Any(parts, PartType.Diode, p => p.Owner >= 0)
+                        : Any(parts, PartType.Diode, p => p.Owner >= 0 && p.Flag);
                 case PartType.Voltmeter:
                     if (!closed || Math.Abs(solution.Output) < 0.1) return false;
                     return Any(parts, PartType.Voltmeter, p =>

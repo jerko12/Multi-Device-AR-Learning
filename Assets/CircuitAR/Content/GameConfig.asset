@@ -94,7 +94,7 @@ MonoBehaviour:
   - Coral
   - Green
   - Violet
-  trayIntroText: Your tools sit on the shelf at the front of your board. First, a short demo of each tool.
+  trayIntroText: Your tools will sit on the shelf at the front of your board. First, a short demo of each tool. Thumbs-up when you are ready to watch.
   readingSecondsBase: 2.5
   readingSecondsPerChar: 0.05
   nextText: Got it? Everyone press NEXT (or give a thumbs-up) for the next tool.
@@ -454,6 +454,148 @@ MonoBehaviour:
       flag: 0
       caption: 'Across the second one: the rest. Everyone can read it.'
       wait: 3.5
+  - name: Ammeter
+    plural: Ammeter
+    whatItDoes: Shows the current through it, in mA. Everyone sees the reading.
+    idea: Current is the same all the way round a single loop.
+    howTo: Put it in the loop, like a piece of wire, so the current runs through it.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Ammeter: measures the current that runs through it.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D3
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D2
+      b: D3
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 1
+      a: D1
+      b: D2
+      value: 1000
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 5
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'In the loop, like a piece of wire: 3 mA comes from the battery.'
+      wait: 3.5
+    - op: 2
+      type: 1
+      a: D1
+      b: D2
+      value: 0
+      flag: 0
+      caption: 'A smaller resistor lets more current through: 30 mA.'
+      wait: 3.5
+  - name: Diode
+    plural: Diodes
+    whatItDoes: Lets current through one way only, and takes 0.7 V. Turned round, it blocks.
+    idea: 'Current has a direction: out of the battery''s +, back into its -.'
+    howTo: Poke the round flip icon to turn the diode round.
+    demoInputVoltage: 3
+    demo:
+    - op: 0
+      type: 0
+      a: 
+      b: 
+      value: 0
+      flag: 0
+      caption: 'Diode: lets the current through one way only.'
+      wait: 0.6
+    - op: 1
+      type: 0
+      a: IN+
+      b: C1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: D1
+      b: OUT+
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.4
+    - op: 1
+      type: 0
+      a: OUT-
+      b: IN-
+      value: 0
+      flag: 0
+      caption: 
+      wait: 0.8
+    - op: 1
+      type: 6
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Pointing the way the current flows: it lets it through and takes 0.7 V. 3 V in, 2.3 V out.'
+      wait: 3.5
+    - op: 2
+      type: 6
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 'Turned round, it blocks: no current, the lamp goes out.'
+      wait: 3
+    - op: 2
+      type: 6
+      a: C1
+      b: D1
+      value: 0
+      flag: 0
+      caption: 
+      wait: 1.5
   tutorialEndText: Press Flow at the bottom of the board to see the electricity move. When you all agree, give a thumbs-up (or press TEST) to start.
   practiceAfterDemo: 1
   practiceInputVoltage: 3
@@ -466,15 +608,18 @@ MonoBehaviour:
   practiceResistorText: Now poke the resistor to change its value. Each poke picks the next value.
   practiceSwitchText: The switch is open, so the lamp is off. Poke the switch to close it.
   practiceMeterText: Pinch the voltmeter on your shelf and let go over the ghost. It measures across the lamp.
+  practiceAmmeterText: Pinch the ammeter on your shelf and let go over the ghost. It sits in the loop and shows the current.
+  practiceDiodeText: 'Now poke the round flip icon in front of the diode. Turned round, it blocks the current: the lamp goes out.'
   practiceDoneText: Well done! Forgot a gesture later? The TOOL GUIDE on the left shows it again. Puzzle 1 starts when everyone is done.
   guidePointerText: 'TOOL GUIDE: forgot how a tool works? Poke it here.'
   puzzles:
   - name: Power up
     inputVoltage: 1.5
-    targetVoltage: 4.5
+    targetVoltage: 3.8
     tolerance: 0.2
     requireClosedSwitch: 0
-    toolsNeeded: 020004y
+    maxMilliamps: 0
+    toolsNeeded: 02000604y
     extraTools: 03y
     goalText: "Get {target} V at the output (\xB1{tol} V)"
     milestones:
@@ -489,29 +634,39 @@ MonoBehaviour:
       text: 'Your wires can close the loop: output - needs a way back to input -.'
     - tool: 2
       text: Your battery cells can add voltage. Which way round do they go?
+    - tool: 6
+      text: Cells only make steps of 1.5 V. Your diode takes 0.7 V, if it points the way the current flows.
   - name: Drop it
     inputVoltage: 9
     targetVoltage: 6
     tolerance: 0.2
     requireClosedSwitch: 0
-    toolsNeeded: 010004y
+    maxMilliamps: 5
+    toolsNeeded: 01000504y
     extraTools: 03y
-    goalText: "Get {target} V at the output (\xB1{tol} V)"
+    goalText: "Get {target} V at the output (\xB1{tol} V), with at most {ma} mA from the battery. The ammeter must measure it."
     milestones:
     - kind: 0
       text: The loop is closed.
+    - kind: 4
+      text: The ammeter measures the battery's current. At most {ma} mA?
     - kind: 1
       text: Output is {out} V, {togo} V to go.
     - kind: 2
-      text: The output is in range. Agree and test!
+      text: The output is in range. Current low enough? Then agree and test!
     hints:
     - tool: 1
       text: 'Your resistors could lower the voltage. One alone is not enough: the current needs a second way back.'
+    - tool: 4
+      text: 'Measure across each resistor with your voltmeter: where does the voltage go? (Or press Flow.)'
+    - tool: 5
+      text: Put your ammeter where all the battery's current passes, like a wire in the loop. Bigger resistors, less current.
   - name: Mixed
     inputVoltage: 3
     targetVoltage: 4
     tolerance: 0.2
     requireClosedSwitch: 1
+    maxMilliamps: 0
     toolsNeeded: 0001020304y
     extraTools: 
     goalText: "Get {target} V at the output (\xB1{tol} V). The loop must run through a closed switch."

@@ -46,7 +46,7 @@ namespace CircuitAR
         public sbyte DemoTool;
         /// <summary>Tutorial is done and waits for a thumbs-up from everyone.</summary>
         public bool AwaitingReady;
-        /// <summary>Tutorial, first step: a short timed note about the tool shelf before the demos.</summary>
+        /// <summary>Tutorial, first step: a note about the tool shelf. The demos start when everyone gave a thumbs-up (Votes).</summary>
         public bool TrayIntro;
         /// <summary>Tutorial: one tool demo has finished; the next starts when everyone pressed NEXT (Votes).</summary>
         public bool AwaitingNext;
@@ -181,7 +181,7 @@ namespace CircuitAR
         public bool CanEdit => IsSpawned && State.Value.Phase == Phase.Building && !State.Value.Paused;
         public bool CanVote => IsSpawned && !State.Value.Paused &&
                                (State.Value.Phase == Phase.Building ||
-                                (State.Value.Phase == Phase.Tutorial && (State.Value.AwaitingReady || State.Value.AwaitingNext)));
+                                (State.Value.Phase == Phase.Tutorial && (State.Value.TrayIntro || State.Value.AwaitingReady || State.Value.AwaitingNext)));
 
         public PuzzleConfig Puzzle
         {
@@ -223,7 +223,6 @@ namespace CircuitAR
             GoalBoxes.Clear();
             AddGoalBox(Config.trayIntroText);
             SetCaption(Config.trayIntroText, new Vector2(0f, -0.15f)); // near the front edge, above the shelf
-            m_Timer = Config.ReadingTime(Config.trayIntroText) + 1.5f;
             SetState(new RoundState { Phase = Phase.Tutorial, Puzzle = -1, DemoTool = -1, Round = State.Value.Round, TrayIntro = true });
         }
 
@@ -253,7 +252,7 @@ namespace CircuitAR
             m_Board.Touch();
 
             GoalBoxes.Clear();
-            AddGoalBox(GameConfig.Fill(puzzle.goalText, puzzle.inputVoltage, puzzle.targetVoltage, puzzle.tolerance, 0));
+            AddGoalBox(GameConfig.Fill(puzzle.goalText, puzzle.inputVoltage, puzzle.targetVoltage, puzzle.tolerance, 0, puzzle.maxMilliamps));
             Write("puzzle_start", puzzle.name, $"in={GameConfig.Num(puzzle.inputVoltage)};target={GameConfig.Num(puzzle.targetVoltage)}" +
                 (keepDeal ? ";kept_practice_deal" : ""));
             if (!keepDeal) Deal("deal");
@@ -369,7 +368,8 @@ namespace CircuitAR
             int everyone = session.SeatMask;
             if (everyone == 0 || (votes & everyone) != everyone) return;
 
-            if (s.Phase == Phase.Tutorial && s.AwaitingNext) ServerNextDemo("everyone");
+            if (s.Phase == Phase.Tutorial && s.TrayIntro) ServerBeginDemos("everyone");
+            else if (s.Phase == Phase.Tutorial && s.AwaitingNext) ServerNextDemo("everyone");
             else if (s.Phase == Phase.Tutorial && Config.practiceAfterDemo) ServerStartPractice();
             else if (s.Phase == Phase.Tutorial) ServerStartPuzzle(0);
             else
@@ -398,19 +398,8 @@ namespace CircuitAR
             switch (s.Phase)
             {
                 case Phase.Tutorial:
-                    if (s.TrayIntro)
-                    {
-                        // The shelf intro stays up for its reading time, then the tool demos start.
-                        m_Timer -= dt;
-                        if (m_Timer > 0f) break;
-                        s.TrayIntro = false;
-                        s.Votes = 0;
-                        SetState(s);
-                        GoalBoxes.Clear();
-                        Write("tray_intro_end");
-                        StartDemo(0);
-                        break;
-                    }
+                    // The shelf intro waits for a thumbs-up from everyone (or the researcher), see ServerBeginDemos.
+                    if (s.TrayIntro) break;
                     if (s.AwaitingReady || s.AwaitingNext || m_Demo.Tick(dt)) break;
                     if (s.DemoTool + 1 < Tools.Count)
                     {
@@ -468,6 +457,20 @@ namespace CircuitAR
             if (hand != null) hand.Play((DemoOp)op, (PartType)type, a, b, value, flag);
         }
 
+        /// <summary>Tutorial: the shelf intro is done, the first tool demo starts (everyone gave a thumbs-up, or the researcher).</summary>
+        public void ServerBeginDemos(string by = "researcher")
+        {
+            if (!IsServer) return;
+            var s = State.Value;
+            if (s.Phase != Phase.Tutorial || !s.TrayIntro) return;
+            s.TrayIntro = false;
+            s.Votes = 0;
+            SetState(s);
+            GoalBoxes.Clear();
+            Write("tray_intro_end", "", by);
+            StartDemo(0);
+        }
+
         public void ServerNextDemo(string by = "researcher")
         {
             if (!IsServer) return;
@@ -500,14 +503,16 @@ namespace CircuitAR
             var solution = m_Board.Solution;
             string reading = solution.LoopClosed ? GameConfig.Num(Math.Round(solution.Output, 3)) : "open";
 
-            if (Goals.Solved(solution, m_Board.PartList, s.Target, s.Tolerance, s.RequireSwitch))
+            double maxMilliamps = Puzzle?.maxMilliamps ?? 0;
+            if (Goals.Solved(solution, m_Board.PartList, s.Target, s.Tolerance, s.RequireSwitch, maxMilliamps))
             {
                 s.Phase = Phase.Solved;
                 s.Votes = 0;
                 SetState(s);
                 m_Timer = Config.solvedSeconds;
                 AddGoalBox("Solved!");
-                Write("test_pass", "", $"output={reading};failed_tests={s.FailedTests}");
+                Write("test_pass", "", $"output={reading};failed_tests={s.FailedTests}" +
+                    (maxMilliamps > 0 ? $";battery_ma={GameConfig.Num(Math.Round(Math.Abs(solution.SourceAmps) * 1000, 2))}" : ""));
                 return;
             }
 
@@ -518,8 +523,36 @@ namespace CircuitAR
             s.LastTestValid = solution.LoopClosed;
             SetState(s);
             string why = solution.Short ? "short" : !solution.LoopClosed ? "open_loop"
-                : !Goals.InRange(solution, s.Target, s.Tolerance) ? "out_of_range" : "switch_not_in_loop";
-            Write("test_fail", "", $"output={reading};reason={why}");
+                : !Goals.InRange(solution, s.Target, s.Tolerance) ? "out_of_range"
+                : s.RequireSwitch && !Goals.SwitchInLoop(solution, m_Board.PartList) ? "switch_not_in_loop"
+                : !Goals.AmmeterMeasuresBattery(solution, m_Board.PartList) ? "current_not_measured" : "current_too_high";
+            if (why == "current_not_measured" && Math.Abs(solution.SourceAmps) * 1000.0 > maxMilliamps + 1e-6) why = "current_not_measured_and_too_high";
+            // The output is right but the test failed on the current: name every problem, or the group fixes one and fails again.
+            if (why.StartsWith("current_")) AddCurrentFailBoxes(solution, maxMilliamps);
+            Write("test_fail", "", $"output={reading};reason={why}" +
+                (maxMilliamps > 0 ? $";battery_ma={GameConfig.Num(Math.Round(Math.Abs(solution.SourceAmps) * 1000, 2))}" : ""));
+        }
+
+        /// <summary>
+        /// Why a test with the right output failed on the current. Names every problem: in a try-out (7 Dec) the ammeter sat on
+        /// one of two parallel paths and the current was too high as well, but only the first was said.
+        /// </summary>
+        void AddCurrentFailBoxes(Solution solution, double maxMilliamps)
+        {
+            var parts = m_Board.PartList;
+            bool measured = Goals.AmmeterMeasuresBattery(solution, parts);
+            bool tooHigh = Math.Abs(solution.SourceAmps) * 1000.0 > maxMilliamps + 1e-6;
+            bool anyAmmeter = false;
+            for (int i = 0; i < parts.Count; i++) if (parts[i].Type == PartType.Ammeter) anyAmmeter = true;
+
+            // One box per problem: a goal box holds at most 160 characters.
+            if (!measured)
+                AddGoalBox(anyAmmeter
+                    ? "Test: the output is right, but the ammeter sees only part of the current. Put it where all of it passes, like right after IN+."
+                    : "Test: the output is right, but no ammeter measures the current. Put one where all of it passes, like right after IN+.");
+            if (tooHigh)
+                AddGoalBox($"Test: the battery gives {GameConfig.Amps(solution.SourceAmps)}, more than {GameConfig.Num(maxMilliamps)} mA. " +
+                           "Bigger resistors let less current through.");
         }
 
         /// <summary>Called by the board after every accepted change.</summary>
@@ -547,7 +580,7 @@ namespace CircuitAR
                 if (!Goals.Reached(m.kind, solution, m_Board.PartList, s.Target, s.Tolerance)) continue;
                 m_MilestoneMask |= 1 << i;
                 m_SinceProgress = 0f;
-                AddGoalBox(GameConfig.Fill(m.text, s.Input, s.Target, s.Tolerance, solution.Output));
+                AddGoalBox(GameConfig.Fill(m.text, s.Input, s.Target, s.Tolerance, solution.Output, puzzle.maxMilliamps));
                 Write("milestone", "", m.kind.ToString());
             }
         }

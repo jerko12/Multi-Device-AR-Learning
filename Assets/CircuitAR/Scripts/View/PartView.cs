@@ -121,9 +121,11 @@ namespace CircuitAR
                 case PartType.Battery: BuildBattery(); break;
                 case PartType.Switch: BuildSwitch(); break;
                 case PartType.Voltmeter: BuildVoltmeter(pa, pb); break;
+                case PartType.Ammeter: BuildAmmeter(); break;
+                case PartType.Diode: BuildDiode(); break;
             }
 
-            if (Tools.NeedsAdjacent(Part.Type) && !m_Ghost)
+            if (Tools.Tappable(Part.Type) && Part.Type != PartType.Diode && !m_Ghost)
             {
                 m_Label = vertical
                     ? Shapes.Text(m_Frame, "Label", new Vector3(0.016f, 0.0012f, 0f), Shapes.Flat, Shapes.FontLabel, "", Palette.TextDark, TextAlignmentOptions.Left, 0.06f, true)
@@ -131,8 +133,8 @@ namespace CircuitAR
                 if (vertical) m_Label.rectTransform.pivot = new Vector2(0f, 0.5f);
             }
 
-            // Cells: a flip icon to poke. Resistors and switches: a small touch-point badge next to the value.
-            if (Tools.NeedsAdjacent(Part.Type) && !m_Ghost && !m_Loose)
+            // Cells and diodes: a flip icon to poke. Resistors and switches: a small touch-point badge next to the value.
+            if (Tools.Tappable(Part.Type) && !m_Ghost && !m_Loose)
             {
                 Transform badge;
                 if (HasFlipIcon(Part.Type)) badge = BuildFlipIcon(vertical);
@@ -152,9 +154,11 @@ namespace CircuitAR
             // Thin tick in the colour of the player who placed it: "move my blue resistor".
             if (!m_Ghost && !m_Loose && Part.Owner >= 0)
             {
+                // The ammeter's case covers the usual spot: its tick goes just beyond the case.
+                float side = Part.Type == PartType.Ammeter ? (vertical ? 0.031f : 0.021f) : 0.016f;
                 var tickPos = Part.Type == PartType.Voltmeter
                     ? BoardLayout.Local(BoardLayout.MeterBodyPos(Part.A, Part.B) - (pa + pb) * 0.5f + new Vector2(0f, 0.021f), 0.0008f)
-                    : vertical ? new Vector3(-0.016f, 0.0008f, 0f) : new Vector3(0f, 0.0008f, 0.016f);
+                    : vertical ? new Vector3(-side, 0.0008f, 0f) : new Vector3(0f, 0.0008f, side);
                 var tick = Shapes.Slab(m_Frame, "Owner Tick", tickPos, vertical && Part.Type != PartType.Voltmeter ? 0.004f : 0.016f,
                     vertical && Part.Type != PartType.Voltmeter ? 0.016f : 0.004f, 0.0012f, 0.002f, m_Config.SeatColor(Part.Owner), VisualKit.Instance.unlit);
                 tick.name = "Owner Tick";
@@ -234,7 +238,7 @@ namespace CircuitAR
             foreach (var b in s_Badges) b.SetActive(!hide);
         }
 
-        public static bool HasFlipIcon(PartType type) => type == PartType.Battery;
+        public static bool HasFlipIcon(PartType type) => type == PartType.Battery || type == PartType.Diode;
 
         public const float FlipIconRadius = 0.012f;
 
@@ -364,6 +368,52 @@ namespace CircuitAR
             Shapes.Slab(m_Lever, "Lever", new Vector3(0.016f, 0f, 0f), 0.036f, 0.006f, 0.004f, 0.002f, C(Palette.White));
         }
 
+        /// <summary>Sits in the loop like a piece of wire; a small meter on top shows the current through it.</summary>
+        void BuildAmmeter()
+        {
+            Shadow(0.07f, 0.045f);
+            Leads();
+            // In the frame, so the display reads the right way up whichever way the part points.
+            var body = new GameObject("Meter").transform;
+            body.SetParent(m_Frame, false);
+            Shapes.Slab(body, "Case", new Vector3(0f, 0.0008f, 0f), 0.05f, 0.032f, 0.012f, 0.008f, C(Palette.White));
+            Shapes.Slab(body, "Display", new Vector3(0f, 0.0128f, 0f), 0.044f, 0.024f, 0.0008f, 0.005f, C(Palette.Display));
+            if (!m_Ghost)
+                m_Reading = Shapes.Text(body, "Reading", new Vector3(0f, 0.0142f, 0f), Shapes.Flat, 0.085f, m_Loose ? "mA" : "0 mA",
+                    Palette.TextLight, TextAlignmentOptions.Center, 0.042f, true);
+        }
+
+        /// <summary>
+        /// A plum body with a white band at the end the current comes out (B, unless turned round), and the diode symbol on top:
+        /// the triangle points the way the current may flow. The whole body turns when it is flipped.
+        /// </summary>
+        void BuildDiode()
+        {
+            Shadow(BodyLength + 0.03f, 0.04f);
+            Leads();
+            m_Flip = new GameObject("Flip").transform;
+            m_Flip.SetParent(Root.transform, false);
+            Shapes.Slab(m_Flip, "Body", new Vector3(0f, 0.0008f, 0f), 0.036f, 0.018f, 0.012f, 0.006f, C(Palette.Plum));
+            Shapes.Slab(m_Flip, "Band", new Vector3(0.0125f, 0.0008f, 0f), 0.005f, 0.0184f, 0.0124f, 0.001f, C(Palette.White));
+
+            var symbol = new GameObject("Symbol").transform;
+            symbol.SetParent(m_Flip, false);
+            symbol.localPosition = new Vector3(-0.003f, 0.0132f, 0f);
+            symbol.localRotation = Shapes.OnSurface;
+            var color = C(Palette.White);
+            var triangle = Shapes.Line(symbol, "Triangle", 0.0016f, color, true);
+            triangle.transform.localRotation = Quaternion.identity;
+            triangle.positionCount = 3;
+            triangle.SetPosition(0, new Vector3(-0.0055f, -0.005f, 0f));
+            triangle.SetPosition(1, new Vector3(0.0045f, 0f, 0f));
+            triangle.SetPosition(2, new Vector3(-0.0055f, 0.005f, 0f));
+            var bar = Shapes.Line(symbol, "Bar", 0.0016f, color);
+            bar.transform.localRotation = Quaternion.identity;
+            bar.positionCount = 2;
+            bar.SetPosition(0, new Vector3(0.0045f, -0.005f, 0f));
+            bar.SetPosition(1, new Vector3(0.0045f, 0.005f, 0f));
+        }
+
         void BuildVoltmeter(Vector2 pa, Vector2 pb)
         {
             var mid = (pa + pb) * 0.5f;
@@ -436,6 +486,7 @@ namespace CircuitAR
         public void SetSolution(Solution solution)
         {
             if (m_Reading == null || m_Loose) return;
+            if (Part.Type == PartType.Ammeter) { m_Reading.text = GameConfig.Amps(solution.CurrentOf(Part.Id)); return; }
             if (!solution.Connected(Part.A, Part.B)) { m_Reading.text = "- - -"; return; }
             // Always a positive reading: the + marking moves to whichever probe touches the higher voltage,
             // so a correctly built circuit never reads negative because of the way the meter happened to be placed.

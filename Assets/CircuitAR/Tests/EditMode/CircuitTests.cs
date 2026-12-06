@@ -12,7 +12,8 @@ namespace CircuitAR.Tests
         static Part P(PartType type, string a, string b, float value = 0f, bool flag = false) =>
             new Part { Id = ++s_Id, Type = type, A = (byte)Grid.Parse(a), B = (byte)Grid.Parse(b), Value = value, Flag = flag };
 
-        const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch;
+        const PartType W = PartType.Wire, R = PartType.Resistor, B = PartType.Battery, S = PartType.Switch,
+            A = PartType.Ammeter, D = PartType.Diode;
 
         // ------------------------------------------------------------------ Solver: the example solutions from the design document
 
@@ -25,7 +26,7 @@ namespace CircuitAR.Tests
         }
 
         [Test]
-        public void Puzzle1_ThreeVoltCellInSeries_Gives4Point5()
+        public void Cell_ThreeVoltCellInSeries_Gives4Point5()
         {
             var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", 3f), P(W, "D1", "OUT+"), P(W, "OUT-", "IN-") };
             var s = Solver.Solve(parts, 1.5);
@@ -35,14 +36,74 @@ namespace CircuitAR.Tests
         }
 
         [Test]
-        public void Puzzle1_TwoSmallCells_AlsoWork()
+        public void Puzzle1_CellPlusDiode_Gives3Point8()
+        {
+            // Cells only make steps of 1.5 V: 3.8 needs the diode's 0.7 V.
+            var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", 3f), P(D, "D1", "E1"), P(W, "E1", "OUT+"), P(W, "OUT-", "IN-") };
+            var s = Solver.Solve(parts, 1.5);
+            Assert.IsTrue(s.LoopClosed);
+            Assert.IsFalse(s.Blocked);
+            Assert.AreEqual(3.8, s.Output, 0.01);
+            Assert.IsTrue(Goals.Solved(s, parts, 3.8, 0.2, false));
+        }
+
+        [Test]
+        public void Puzzle1_CellsAlone_CannotReach3Point8()
+        {
+            foreach (float volts in new[] { 1.5f, 3f })
+                foreach (bool flip in new[] { false, true })
+                {
+                    var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", volts, flip), P(W, "D1", "OUT+"), P(W, "OUT-", "IN-") };
+                    Assert.IsFalse(Goals.Solved(Solver.Solve(parts, 1.5), parts, 3.8, 0.2, false));
+                }
+        }
+
+        [Test]
+        public void Diode_TurnedRound_Blocks()
+        {
+            var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", 3f), P(D, "D1", "E1", 0f, true), P(W, "E1", "OUT+"), P(W, "OUT-", "IN-") };
+            var s = Solver.Solve(parts, 1.5);
+            Assert.IsFalse(s.LoopClosed);
+            Assert.IsTrue(s.Blocked, "The loop is there; only the diode stops it.");
+            Assert.AreEqual(0.0, s.Output, 0.01);
+            Assert.IsFalse(Goals.Solved(s, parts, 3.8, 0.2, false));
+        }
+
+        [Test]
+        public void Diode_BelowItsDrop_StaysOff()
+        {
+            // 0.5 V cannot push current through a diode that needs 0.7 V.
+            var parts = new List<Part> { P(W, "IN+", "C1"), P(D, "C1", "D1"), P(W, "D1", "OUT+"), P(W, "OUT-", "IN-") };
+            var s = Solver.Solve(parts, 0.5);
+            Assert.IsFalse(s.LoopClosed);
+            Assert.IsTrue(s.Blocked);
+            Assert.AreEqual(0.0, s.CurrentOf(parts[1].Id), 1e-9);
+        }
+
+        [Test]
+        public void Diode_OnlyOneWayInAParallelPair()
+        {
+            // Two diodes side by side, opposite ways: only the forward one carries current, so the loop is closed.
+            var parts = new List<Part>
+            {
+                P(W, "IN+", "C1"), P(D, "C1", "D1"), P(W, "C1", "C2"), P(D, "C2", "D2", 0f, true), P(W, "D2", "D1"),
+                P(W, "D1", "OUT+"), P(W, "OUT-", "IN-"),
+            };
+            var s = Solver.Solve(parts, 3);
+            Assert.IsTrue(s.LoopClosed);
+            Assert.AreEqual(2.3, s.Output, 0.01);
+            Assert.AreEqual(0.0, s.CurrentOf(parts[3].Id), 1e-9);
+        }
+
+        [Test]
+        public void Cell_TwoSmallCells_AlsoWork()
         {
             var parts = new List<Part> { P(W, "IN+", "B1"), P(B, "B1", "C1", 1.5f), P(B, "C1", "D1", 1.5f), P(W, "D1", "OUT+"), P(W, "OUT-", "IN-") };
             Assert.AreEqual(4.5, Solver.Solve(parts, 1.5).Output, 0.01);
         }
 
         [Test]
-        public void Puzzle1_FlippedCell_IsTheUsefulMistake()
+        public void Cell_Flipped_IsTheUsefulMistake()
         {
             var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", 3f, true), P(W, "D1", "OUT+"), P(W, "OUT-", "IN-") };
             var s = Solver.Solve(parts, 1.5);
@@ -51,7 +112,7 @@ namespace CircuitAR.Tests
         }
 
         [Test]
-        public void Puzzle1_OutputWiredBackwards_ReadsNegativeAndFails()
+        public void OutputWiredBackwards_ReadsNegativeAndFails()
         {
             // The board's OUT reading and the test use the same signed value: a negative reading can never pass.
             var parts = new List<Part> { P(W, "IN+", "C1"), P(B, "C1", "D1", 3f), P(W, "D1", "OUT-"), P(W, "OUT+", "IN-") };
@@ -100,6 +161,60 @@ namespace CircuitAR.Tests
             var s = Solver.Solve(parts, 9);
             Assert.AreEqual(6.12, s.Output, 0.01);
             Assert.IsTrue(Goals.InRange(s, 6, 0.2));
+        }
+
+        static List<Part> DividerWithAmmeter(float top, float bottom1, float bottom2)
+        {
+            // IN+ -> ammeter -> top resistor -> E1 (output) -> bottom resistors -> back to IN-.
+            var parts = new List<Part>
+            {
+                P(W, "IN+", "C1"), P(A, "C1", "D1"), P(R, "D1", "E1", top), P(W, "E1", "OUT+"),
+                P(R, "E1", "E2", bottom1), P(W, "E3", "IN-"), P(W, "OUT-", "IN-"),
+            };
+            if (bottom2 > 0) parts.Add(P(R, "E2", "E3", bottom2));
+            else parts.Add(P(W, "E2", "E3"));
+            return parts;
+        }
+
+        [Test]
+        public void Puzzle2_Ammeter_ReadsTheBatteryCurrent_1kOver2kPasses()
+        {
+            var parts = DividerWithAmmeter(1000f, 1000f, 1000f);
+            var s = Solver.Solve(parts, 9);
+            Assert.AreEqual(6.0, s.Output, 0.01);
+            Assert.AreEqual(0.003, Math.Abs(s.CurrentOf(parts[1].Id)), 0.0001);
+            Assert.AreEqual(0.003, Math.Abs(s.SourceAmps), 0.0001);
+            Assert.IsTrue(Goals.AmmeterMeasuresBattery(s, parts));
+            Assert.IsTrue(Goals.Reached(MilestoneKind.AmmeterInLoop, s, parts, 6, 0.2));
+            Assert.IsTrue(Goals.Solved(s, parts, 6, 0.2, false, 5));
+            Assert.AreEqual("3.0 mA", GameConfig.Amps(s.CurrentOf(parts[1].Id)));
+        }
+
+        [Test]
+        public void Puzzle2_SmallResistors_InRangeButTooMuchCurrent()
+        {
+            var parts = DividerWithAmmeter(470f, 1000f, 0f);
+            var s = Solver.Solve(parts, 9);
+            Assert.IsTrue(Goals.InRange(s, 6, 0.2));
+            Assert.Greater(Math.Abs(s.SourceAmps) * 1000, 5);
+            Assert.IsFalse(Goals.Solved(s, parts, 6, 0.2, false, 5));
+            Assert.IsTrue(Goals.Solved(s, parts, 6, 0.2, false), "Without a current limit it would pass.");
+        }
+
+        [Test]
+        public void Puzzle2_AmmeterOnTheOutputOnly_DoesNotMeasureTheBattery()
+        {
+            // The ammeter in the lamp's lead carries only the tiny output current.
+            var parts = new List<Part>
+            {
+                P(W, "IN+", "C1"), P(R, "C1", "D1", 1000f), P(A, "D1", "E1"), P(W, "E1", "OUT+"),
+                P(R, "D1", "D2", 1000f), P(R, "D2", "D3", 1000f), P(W, "D3", "IN-"), P(W, "OUT-", "IN-"),
+            };
+            var s = Solver.Solve(parts, 9);
+            Assert.AreEqual(6.0, s.Output, 0.01);
+            Assert.IsFalse(Goals.AmmeterMeasuresBattery(s, parts));
+            Assert.IsFalse(Goals.Solved(s, parts, 6, 0.2, false, 5));
+            Assert.IsTrue(GameConfig.Amps(s.CurrentOf(parts[2].Id)).EndsWith("µA"));
         }
 
         [Test]
@@ -370,6 +485,11 @@ namespace CircuitAR.Tests
             var cell = new Part { Type = B, Value = 1.5f };
             config.Adjust(ref cell);
             Assert.IsTrue(cell.Flag);
+            var diode = new Part { Type = D };
+            Assert.IsTrue(config.Adjust(ref diode));
+            Assert.IsTrue(diode.Flag);
+            var ammeter = new Part { Type = A };
+            Assert.IsFalse(config.Adjust(ref ammeter));
             Assert.AreEqual("470 Ω", GameConfig.Ohms(470f));
             Assert.AreEqual("1 kΩ", GameConfig.Ohms(1000f));
             UnityEngine.Object.DestroyImmediate(config);

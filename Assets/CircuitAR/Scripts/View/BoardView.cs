@@ -56,7 +56,10 @@ namespace CircuitAR
         public const float ColumnTop = 0.112f, ColumnBottom = -0.055f;
         public static readonly float BatteryX = -0.2625f, LampX = 0.2625f;
         public const float LampY = 0.085f;
-        public const float BatteryHeight = 0.02f, LampPlateHeight = 0.006f;
+        public const float BatteryHeight = 0.022f, LampPlateHeight = 0.006f;
+        // The input battery is a cell like the battery tool: a cylinder lying along the column, sunk into the board
+        // (an oval section, so it does not reach below the board's underside). Its top is at BatteryHeight.
+        const float BatteryWidth = 0.05f, BatteryDepth = 0.04f, BatteryAxis = BatteryHeight - BatteryDepth * 0.5f;
 
         static void Lead(Transform root, float x, float from, float to)
         {
@@ -70,14 +73,23 @@ namespace CircuitAR
             Lead(root, x, BoardLayout.NodePos(Grid.InPlus).y, top + 0.006f);
             Lead(root, x, bottom, BoardLayout.NodePos(Grid.InMinus).y);
             Shapes.Shadow(root, BoardLayout.Local(new Vector2(x, centre), 0.0005f), 0.075f, length + 0.03f, 0.3f);
-            Shapes.Slab(root, "Battery", BoardLayout.Local(new Vector2(x, centre)), 0.05f, length, BatteryHeight, 0.012f, Palette.Teal);
-            Shapes.Slab(root, "Battery Plus End", BoardLayout.Local(new Vector2(x, top - 0.011f)), 0.0504f, 0.022f, BatteryHeight + 0.0003f, 0.01f, Palette.White);
-            Shapes.Slab(root, "Battery Nub", BoardLayout.Local(new Vector2(x, top + 0.003f)), 0.016f, 0.008f, 0.012f, 0.003f, Palette.White);
+            const float capLength = 0.022f;
+            Cylinder(root, "Battery", x, bottom, top - capLength, BatteryWidth, BatteryDepth, Palette.Teal);
+            Cylinder(root, "Battery Plus End", x, top - capLength, top, BatteryWidth + 0.0006f, BatteryDepth + 0.0006f, Palette.White);
+            Cylinder(root, "Battery Nub", x, top, top + 0.007f, 0.018f, 0.018f, Palette.White);
             // Shape and text, not colour alone: + on the white end, - at the other.
             Shapes.Text(root, "Battery Plus", BoardLayout.Local(new Vector2(x, top - 0.011f), BatteryHeight + 0.0012f), Shapes.Flat, 0.16f, "+",
                 Palette.TextDark, TextAlignmentOptions.Center, 0.03f, true);
             Shapes.Text(root, "Battery Minus", BoardLayout.Local(new Vector2(x, bottom + 0.013f), BatteryHeight + 0.0012f), Shapes.Flat, 0.16f, "-",
                 Palette.TextLight, TextAlignmentOptions.Center, 0.03f, true);
+        }
+
+        /// <summary>A cylinder lying along the board's y axis from y0 to y1, around the battery's axis height.</summary>
+        static void Cylinder(Transform root, string name, float x, float y0, float y1, float width, float depth, Color color)
+        {
+            var go = Shapes.Primitive(PrimitiveType.Cylinder, root, name, BoardLayout.Local(new Vector2(x, (y0 + y1) * 0.5f), BatteryAxis),
+                new Vector3(width, (y1 - y0) * 0.5f, depth), color);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
 
         static void LampHolder(Transform root, bool mini)
